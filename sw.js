@@ -1,4 +1,4 @@
-const VERSION = "v2-039c3546";
+const VERSION = "v2-4237e144";
 const SHELL_CACHE = "fpga-shell-" + VERSION;
 const DATA_CACHE = "fpga-data-v2";
 const BOOK_CACHE = "fpga-notes-offline-v2";

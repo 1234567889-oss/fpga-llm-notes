@@ -110,7 +110,7 @@ def run_tests() -> None:
             assert "项目二 · ZC706 / TeLLMe Phase-1" in home_txt
             assert "TeLLMe ZC706 · 纯硬件 RTL 代码库" in home_txt
             assert "TeLLMe V5 · Collab 协作与实验档案" in home_txt
-            assert "已更新至 Day 3（共 7 天）" in home_txt
+            assert "已更新至 Day 5（共 7 天）" in home_txt
             for forbidden in ("英文文献", "硬件手册", "HARDWARE_GUIDE", "PAPER_LIBRARY"):
                 assert forbidden not in home_txt, f"Forbidden text found on home: {forbidden}"
             assert_no_overflow(page, "phone-home")
@@ -119,15 +119,17 @@ def run_tests() -> None:
 
             # Open Continuous Reader
             page.click("#open-full-study")
-            page.wait_for_selector("#day03")
+            page.wait_for_selector("#day05")
             reader_txt = page.inner_text("#view-reader")
             assert "0.004" in reader_txt and "0.254" in reader_txt, "Day 1 SubLN 4-channel walkthrough missing!"
             assert "0.635" in reader_txt, "Day 1 rounding boundary example missing!"
             assert "416.809 MB" in reader_txt, "Day 1 30-layer byte ledger missing!"
             assert "0.0004" not in reader_txt, "Old Codex math bug detected!"
+            assert "MT40A256M16GE" in reader_txt and "tCCD_L" in reader_txt, "Day 4 DDR4 content missing!"
+            assert "RAM32M16" in reader_txt and "/dev/xdma0_user" in reader_txt, "Day 5 core/XDMA content missing!"
             assert_no_overflow(page, "phone-reader")
 
-            # Check all 5 SVG diagrams rendered with non-zero bounding boxes
+            # Check all 11 SVG diagrams rendered with non-zero bounding boxes
             svg_info = page.evaluate(
                 """() => Array.from(document.querySelectorAll('#view-reader .svg-figure svg')).map((s, i) => {
                     const r = s.getBoundingClientRect();
@@ -135,44 +137,44 @@ def run_tests() -> None:
                 })"""
             )
             print(f"[e2e] SVGs detected: {svg_info}")
-            assert len(svg_info) == 5, f"Expected 5 SVGs, got {len(svg_info)}"
+            assert len(svg_info) == 11, f"Expected 11 SVGs, got {len(svg_info)}"
             for info in svg_info:
                 assert info["w"] >= 300 and info["h"] >= 150, f"SVG too small: {info}"
 
-            # Screenshot each key SVG section on phone (Light mode)
+            # Screenshot all 6 new Day 4 & Day 5 SVGs (indices 5..10 = Fig 6..11) on phone
             figs = page.locator("#view-reader .svg-figure")
-            for i in range(5):
+            for i in range(5, 11):
                 figs.nth(i).scroll_into_view_if_needed()
                 page.wait_for_timeout(120)
-                page.screenshot(path=str(SHOT_DIR / f"02_phone_svg_{i+1}_light.png"))
+                page.screenshot(path=str(SHOT_DIR / f"d45_phone_svg_{i+1}_light.png"))
 
-            # Test Lightbox zoom on Fig 1
-            figs.nth(0).locator(".svg-zoom-btn").click()
+            # Test Lightbox zoom on Fig 6 (Day 4)
+            figs.nth(5).locator(".svg-zoom-btn").click()
             page.wait_for_selector("#lightbox:not([hidden])")
             page.click("#lb-zoom-in")
             assert page.inner_text("#lb-zoom-reset").strip() == "130%"
-            page.screenshot(path=str(SHOT_DIR / "03_phone_lightbox.png"))
+            page.screenshot(path=str(SHOT_DIR / "d45_phone_lightbox_fig6.png"))
             page.click("#lb-close")
 
-            # Test TOC Drawer jump to Day 3 table
+            # Test TOC Drawer jump to Day 5 XDMA
             page.click("#btn-toc")
             page.wait_for_selector("#drawer:not([hidden])")
-            page.locator('#drawer-body a[data-toc-id="d3-table"]').click()
-            page.wait_for_timeout(800)
-            tbox = page.locator("#d3-table").bounding_box()
-            assert tbox and -100 <= tbox["y"] <= 400, f"TOC jump to #d3-table missed viewport: {tbox}"
-            page.screenshot(path=str(SHOT_DIR / "04_phone_day3_table.png"))
-            print("[e2e] PASS phone reader + 5 SVGs + lightbox + TOC")
+            page.locator('#drawer-body a[data-toc-id="d5-xdma"]').click()
+            page.wait_for_timeout(200)
+            tbox = page.locator("#d5-xdma").bounding_box()
+            assert tbox and -100 <= tbox["y"] <= 400, f"TOC jump to #d5-xdma missed viewport: {tbox}"
+            page.screenshot(path=str(SHOT_DIR / "d45_phone_day5_xdma.png"))
+            print("[e2e] PASS phone reader + 11 SVGs + lightbox + TOC")
 
-            # Switch theme to Dark & verify SVG dark theme screenshot
+            # Switch theme to Dark & verify new SVGs in Dark mode
             page.click("#btn-theme")  # light -> dark
             assert page.get_attribute("html", "data-theme") == "dark"
-            figs.nth(0).scroll_into_view_if_needed()
+            figs.nth(6).scroll_into_view_if_needed()  # Fig 7 DDR4 timing
             page.wait_for_timeout(120)
-            page.screenshot(path=str(SHOT_DIR / "05_phone_svg1_dark.png"))
-            figs.nth(3).scroll_into_view_if_needed()
+            page.screenshot(path=str(SHOT_DIR / "d45_phone_svg7_dark.png"))
+            figs.nth(9).scroll_into_view_if_needed()  # Fig 10 RAM32M16 II=1
             page.wait_for_timeout(120)
-            page.screenshot(path=str(SHOT_DIR / "06_phone_svg4_dark.png"))
+            page.screenshot(path=str(SHOT_DIR / "d45_phone_svg10_dark.png"))
 
             # Switch theme to Sepia briefly & verify
             page.click("#btn-theme")  # dark -> sepia
@@ -182,24 +184,30 @@ def run_tests() -> None:
             page.click("#btn-theme")  # light -> dark
             assert page.get_attribute("html", "data-theme") == "dark"
 
-            # Test Quiz tab + mastery persistence
+            # Test Quiz tab + Day 4/5 filters + mastery persistence
             page.click('.tab-btn[data-tab="quiz"]')
             page.wait_for_selector("#quiz-card")
-            assert "1 / 17" in page.inner_text("#view-quiz")
+            assert "1 / 27" in page.inner_text("#view-quiz")
+            page.click('button[data-qf="d4"]')
+            assert "1 / 5" in page.inner_text("#view-quiz")
+            page.click('button[data-qf="d5"]')
+            assert "1 / 5" in page.inner_text("#view-quiz")
+            page.click('button[data-qf="all"]')
             page.click("#quiz-card")
             page.wait_for_selector(".quiz-answer")
             page.click('.rate-btn[data-rate="done"]')
-            assert "已掌握 1 / 17" in page.inner_text("#view-quiz")
-            page.screenshot(path=str(SHOT_DIR / "07_phone_quiz_dark.png"))
+            assert "已掌握 1 / 27" in page.inner_text("#view-quiz")
             page.reload(wait_until="networkidle")
             page.click('.tab-btn[data-tab="quiz"]')
             page.wait_for_selector("#quiz-card")
-            assert "已掌握 1 / 17" in page.inner_text("#view-quiz"), "Quiz mastery did not persist"
-            print("[e2e] PASS quiz + persistence")
+            assert "已掌握 1 / 27" in page.inner_text("#view-quiz"), "Quiz mastery did not persist"
+            print("[e2e] PASS quiz (27 items, Day 4/5 filters) + persistence")
 
-            # Test Cross-project Global Search -> RTL deep link
+            # Test Cross-project Global Search -> Day 4/5 + RTL deep link
             page.click('.tab-btn[data-tab="search"]')
-            page.fill("#global-search", "SubLN")
+            page.fill("#global-search", "RAM32M16")
+            assert "项目一" in page.inner_text("#search-results")
+            page.fill("#global-search", "tCCD_L")
             assert "项目一" in page.inner_text("#search-results")
             page.fill("#global-search", "Task 08")
             assert "项目二 · TeLLMe_V5 Collab" in page.inner_text("#search-results")
@@ -294,15 +302,15 @@ def run_tests() -> None:
             tpage.screenshot(path=str(SHOT_DIR / "12_tablet_home.png"))
 
             tpage.click("#open-full-study")
-            tpage.wait_for_selector("#day03")
+            tpage.wait_for_selector("#day05")
             assert_no_overflow(tpage, "tablet-reader")
-            tpage.locator("#day01").scroll_into_view_if_needed()
+            tpage.locator("#d4-row-bg").scroll_into_view_if_needed()
             tpage.wait_for_timeout(150)
-            tpage.screenshot(path=str(SHOT_DIR / "13_tablet_day1.png"))
-            tpage.locator("#d3-table").scroll_into_view_if_needed()
+            tpage.screenshot(path=str(SHOT_DIR / "d45_tablet_day4.png"))
+            tpage.locator("#d5-col-outer").scroll_into_view_if_needed()
             tpage.wait_for_timeout(150)
-            tpage.screenshot(path=str(SHOT_DIR / "14_tablet_day3_table.png"))
-            print("[e2e] PASS tablet home + Day 1 + Day 3")
+            tpage.screenshot(path=str(SHOT_DIR / "d45_tablet_day5.png"))
+            print("[e2e] PASS tablet home + Day 4 + Day 5")
             tctx.close()
 
             browser.close()

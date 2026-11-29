@@ -1,7 +1,7 @@
 {
-  "cacheVersion": "v2-039c3546",
-  "builtAt": "2026-11-29 15:20",
-  "totalBytes": 2799808,
+  "cacheVersion": "v2-4237e144",
+  "builtAt": "2026-11-29 15:34",
+  "totalBytes": 2901832,
   "days": [
     {
       "id": "day01",
@@ -27,16 +27,16 @@
     {
       "id": "day04",
       "day": 4,
-      "status": "pending",
+      "status": "done",
       "chip": "Day 4 · DDR4/AXI",
-      "title": "VCU118 双路 DDR4 MIG 与 AXI4 突发调度"
+      "title": "Day 4 DDR4与AXI"
     },
     {
       "id": "day05",
       "day": 5,
-      "status": "pending",
+      "status": "done",
       "chip": "Day 5 · 非TGQ核",
-      "title": "统一 512 B 行/列双模式核与 XDMA 链路"
+      "title": "Day 5 非TGQ核与XDMA"
     },
     {
       "id": "day06",

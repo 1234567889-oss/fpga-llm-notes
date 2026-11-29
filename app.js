@@ -170,7 +170,7 @@
             <div>
               <div class="hero-kicker">IEEE TVLSI · 0-HBM 双 DDR4 稀疏加速器</div>
               <h3 class="hero-title">预备周系统精讲笔记</h3>
-              <p class="hero-sub">连贯长文上下滑动阅读 · 内置 5 张高清矢量架构图与流程图 · 附带 4 通道手算、路线 A/B 对决与 6 列竞品总表</p>
+              <p class="hero-sub">连贯长文上下滑动阅读 · 内置 11 张高清矢量架构图与时序图 · 覆盖模型算账、稀疏路由、6 列竞品、DDR4/AXI 与非 TGQ/XDMA 全栈</p>
             </div>
           </div>
 
@@ -390,6 +390,8 @@
     if (quizFilter === "d1") list = list.filter(q => q.day === 1);
     else if (quizFilter === "d2") list = list.filter(q => q.day === 2);
     else if (quizFilter === "d3") list = list.filter(q => q.day === 3);
+    else if (quizFilter === "d4") list = list.filter(q => q.day === 4);
+    else if (quizFilter === "d5") list = list.filter(q => q.day === 5);
     else if (quizFilter === "reviewer") list = list.filter(q => (q.tags || []).some(t => t.includes("审稿")));
     else if (quizFilter === "todo") list = list.filter(q => state.quizStatus[q.id] !== "done");
     return list;
@@ -417,6 +419,8 @@
       ["d1", "Day 1"],
       ["d2", "Day 2"],
       ["d3", "Day 3"],
+      ["d4", "Day 4"],
+      ["d5", "Day 5"],
       ["reviewer", "审稿人挑刺"],
       ["todo", `待复习 (${quizzes.length - doneCount})`]
     ];
@@ -521,7 +525,7 @@
           <input id="global-search" class="search-input" type="search" placeholder="搜笔记 / RTL 模块名 / 信号名 / Collab（如 SubLN / PENSA / layer_engine / Task 08）">
         </div>
         <div class="filter-pills" id="search-hot">
-          ${["SubLN", "512 B", "神经元", "PENSA", "727", "transformer_layer_top", "causal_rmsnorm", "Task 08"].map(k =>
+          ${["SubLN", "512 B", "PENSA", "tCCD_L", "RAM32M16", "XDMA", "transformer_layer_top", "Task 08"].map(k =>
             `<button class="pill-btn" data-hot="${k}">${k}</button>`
           ).join("")}
         </div>

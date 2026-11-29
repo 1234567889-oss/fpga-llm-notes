@@ -62,5 +62,21 @@
     "day": 1,
     "question": "VCU118 片上 URAM 和 BRAM 原始容量分别是多少 MB？双路 DDR4-2400 的理论峰值与规划持续带宽各是多少？",
     "answerHtml": "<p>• <strong>片上 SRAM</strong>：960 个 URAM288 = <strong>35.39 MB</strong> + 2,160 个 BRAM36 = <strong>9.95 MB</strong>（合计 45.34 MB / 43.24 MiB）；<br>• <strong>双路 DDR4-2400</strong>（各 64-bit 有效数据）：理想峰值 <strong>38.4 GB/s</strong>，规划持续带宽 <strong>24–28 GB/s</strong>（待下周实板校准实测）。</p>"
+  },
+  {
+    "id": "fc-9",
+    "category": "DDR4 时序锚",
+    "tags": ["Day 4", "DDR4", "硬数字"],
+    "day": 4,
+    "question": "背出 DDR4-2400 的跨 BG 间隔 tCCD_S、同 BG 间隔 tCCD_L、以及一次 Row Miss (tRP + tRCD) 大约耗时多少 tCK？",
+    "answerHtml": "<p>• <strong>跨 Bank Group (<code>tCCD_S</code>)</strong>：<strong>4 tCK</strong>（与 BL8 等长，100% 满载）；<br>• <strong>同 Bank Group (<code>tCCD_L</code>)</strong>：<strong>6 tCK</strong>（带宽立掉到 4/6 = <strong>66.7%</strong>）；<br>• <strong>Row Miss</strong>：<code>tRP ≈ 17 tCK (14.16 ns)</code> + <code>tRCD ≈ 17 tCK (14.16 ns)</code> + <code>CL ≈ 16–17 tCK</code>，合计约 <strong>50 tCK</strong>，必须靠 8/16/32 笔在途请求靠多 Bank 隐藏！</p>"
+  },
+  {
+    "id": "fc-10",
+    "category": "片上存储锚",
+    "tags": ["Day 5", "RAM32M16", "硬数字"],
+    "day": 5,
+    "question": "算一遍 Down 列外积双路 8 深 7,680-bit PSUM 占用了多少个 LUT6？占 VCU118 的百分之几？",
+    "answerHtml": "<p>UltraScale+ <code>RAM32M16</code>（8 LUT6）并读地址为 <strong>32×14 SDP</strong>；单路需 <code>ceil(7,680 / 14) = 549</code> 块 × 8 = <strong>4,392 LUT6</strong>；双路独立私有合计 <strong>8,784 LUT6</strong>，仅占 VU9P（1.182M LUT）的 <strong>0.74%</strong>，消耗 0 BRAM / 0 URAM！</p>"
   }
 ]
