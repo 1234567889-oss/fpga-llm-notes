@@ -1,1 +1,132 @@
-{"name":"BitNet & FPGA 研学库","version":"1.0.0","cacheVersion":"v1.0.0-20261129-050101-388428","profile":"public","builtAt":"2026-11-29T05:01:01+00:00","days":[{"id":"day00","day":0,"status":"done","title":"预备周导读","shortTitle":"导读","updatedAt":"2026-11-29","count":1,"url":"./data/days/day00.json"},{"id":"day01","day":1,"status":"done","title":"Day 1 · 2B-4T 模型与数据流算账","shortTitle":"模型与算账","updatedAt":"2026-11-29","count":5,"url":"./data/days/day01.json"},{"id":"day02","day":2,"status":"done","title":"Day 2 · 激活稀疏与存储装载","shortTitle":"稀疏与边界","updatedAt":"2026-11-29","count":6,"url":"./data/days/day02.json"},{"id":"day03","day":3,"status":"done","title":"Day 3 · FPGA 竞品与性能口径","shortTitle":"竞品总表","updatedAt":"2026-11-29","count":5,"url":"./data/days/day03.json"},{"id":"day04","day":4,"title":"DDR4 / AXI 突发","shortTitle":"DDR4 / AXI 突发","status":"pending","count":0,"url":null},{"id":"day05","day":5,"title":"非 TGQ 核与 XDMA","shortTitle":"非 TGQ 核与 XDMA","status":"pending","count":0,"url":null},{"id":"day06","day":6,"title":"128K Head 与 URAM","shortTitle":"128K Head 与 URAM","status":"pending","count":0,"url":null},{"id":"day07","day":7,"title":"TVLSI 与板卡清点","shortTitle":"TVLSI 与板卡清点","status":"pending","count":0,"url":null}],"books":[{"id":"study","title":"BitNet-b1.58-2B-4T 预备周精讲","href":"#read/day/day00","count":17,"description":"模型算账、稀疏读写与 FPGA 竞品对照"},{"id":"papers","title":"精选文献与 AMD 手册","href":"#read/papers","count":12,"manualCount":5,"description":"按 Tier 查必读章节、公开原文和过关题"}],"docs":[],"quizCount":17,"searchCount":51,"resources":[{"url":"./data/days/day00.json","bytes":598,"book":"study"},{"url":"./data/days/day01.json","bytes":4581,"book":"study"},{"url":"./data/days/day02.json","bytes":4362,"book":"study"},{"url":"./data/days/day03.json","bytes":4416,"book":"study"},{"url":"./data/papers.json","bytes":9237,"book":"papers"},{"url":"./data/quizzes.json","bytes":4989,"book":"shared"},{"url":"./data/search_index.json","bytes":20626,"book":"shared"}]}
+{
+  "cacheVersion": "v2-039c3546",
+  "builtAt": "2026-11-29 15:20",
+  "totalBytes": 2799808,
+  "days": [
+    {
+      "id": "day01",
+      "day": 1,
+      "status": "done",
+      "chip": "Day 1 · 底座与算账",
+      "title": "Day 1 模型与算账"
+    },
+    {
+      "id": "day02",
+      "day": 2,
+      "status": "done",
+      "chip": "Day 2 · 稀疏与路线",
+      "title": "Day 2 稀疏与边界"
+    },
+    {
+      "id": "day03",
+      "day": 3,
+      "status": "done",
+      "chip": "Day 3 · 竞品总表",
+      "title": "Day 3 竞品总表"
+    },
+    {
+      "id": "day04",
+      "day": 4,
+      "status": "pending",
+      "chip": "Day 4 · DDR4/AXI",
+      "title": "VCU118 双路 DDR4 MIG 与 AXI4 突发调度"
+    },
+    {
+      "id": "day05",
+      "day": 5,
+      "status": "pending",
+      "chip": "Day 5 · 非TGQ核",
+      "title": "统一 512 B 行/列双模式核与 XDMA 链路"
+    },
+    {
+      "id": "day06",
+      "day": 6,
+      "status": "pending",
+      "chip": "Day 6 · 128K Head",
+      "title": "128K LM Head 上界剪枝与 UltraRAM 管理"
+    },
+    {
+      "id": "day07",
+      "day": 7,
+      "status": "pending",
+      "chip": "Day 7 · TVLSI清点",
+      "title": "TVLSI 论文叙事与 Week-1 上板清点"
+    }
+  ],
+  "archives": [
+    {
+      "id": "rtl",
+      "title": "TeLLMe ZC706 · 纯硬件 RTL 代码库",
+      "meta": "40 份归档 · 37 份 Verilog · 6,844 行 · 语法高亮 + 子/父模块跳转",
+      "href": "./books/tellme-rtl.html",
+      "docCount": 40,
+      "shortcuts": [
+        {
+          "title": "Level 1 顶层",
+          "anchor": "doc_top_transformer_layer_top_v"
+        },
+        {
+          "title": "Level 2 量化/SiLU",
+          "anchor": "doc_vector_layer_rmsnorm_quant_v"
+        },
+        {
+          "title": "Level 3 七投影",
+          "anchor": "doc_linear_layer_engine_v"
+        },
+        {
+          "title": "Level 4A RoPE/KV",
+          "anchor": "doc_attention_dequant_rope_kv_front_v"
+        },
+        {
+          "title": "Level 4B Attention",
+          "anchor": "doc_attention_streaming_attention_v"
+        },
+        {
+          "title": "因果量化参考",
+          "anchor": "doc_norm_quant_causal_rmsnorm_quant_v"
+        },
+        {
+          "title": "150MHz 壳层",
+          "anchor": "doc_shells_transformer_layer_pl_shell_v"
+        }
+      ]
+    },
+    {
+      "id": "collab",
+      "title": "TeLLMe V5 · Collab 协作与实验档案",
+      "meta": "43 份归档文档 · Task 01–08 终审 + 论文实证数据库",
+      "href": "./books/tellme-collab.html",
+      "docCount": 43,
+      "shortcuts": [
+        {
+          "title": "📌 总看板",
+          "anchor": "live_0_BOARD_md"
+        },
+        {
+          "title": "📊 论文证据库",
+          "anchor": "live_1_PAPER_EVIDENCE_BANK_md"
+        },
+        {
+          "title": "Task 08 终审",
+          "anchor": "arch_task_08_0_BOARD_md"
+        },
+        {
+          "title": "Task 07.5 时序",
+          "anchor": "arch_task_07_5_0_BOARD_md"
+        },
+        {
+          "title": "Task 07 150MHz",
+          "anchor": "arch_task_07_0_BOARD_md"
+        },
+        {
+          "title": "Task 06 闭环",
+          "anchor": "arch_task_06_0_BOARD_md"
+        },
+        {
+          "title": "Task 05 Attention",
+          "anchor": "arch_task_05_0_BOARD_md"
+        }
+      ]
+    }
+  ]
+}

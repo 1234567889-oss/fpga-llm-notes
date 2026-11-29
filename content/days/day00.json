@@ -1,0 +1,24 @@
+{
+  "id": "day00",
+  "day": 0,
+  "status": "done",
+  "kicker": "00 · 全局战略总览",
+  "title": "项目转型背景、3 条原创主线与 Week-1 真机硬门槛",
+  "shortTitle": "导读与路线图",
+  "chip": "导读",
+  "subtitle": "先记住“为什么干这件事”和“下周上板拿什么数据拍板”，看任何细节都不会迷路。",
+  "updatedAt": "2026-11-29",
+  "sections": [
+    {
+      "id": "ov-strategy",
+      "title": "0.1 为什么从 ZC706 (0.73B) 升级到 VCU118 + BitNet-b1.58-2B-4T？",
+      "html": "<p>Phase-1（ZC706 + <code>BitNet 0.73B</code>）已经干净终签只读归档。推倒重来冲击 <strong>IEEE TVLSI</strong> 的三个硬原因：</p><ul><li><strong>摆脱复刻感</strong>：旧线沿用 TeLLMe 的 3-trit LUTRAM 查表与 84 通道补零，创新锐度不够；</li><li><strong>旧模型几乎无稀疏</strong>：<code>0.73B</code> 用的是 <code>SiLU</code> 激活，实测 Down 激活 K16 全零块只有 <code>0.015%</code>，且 ZC706 DDR3 带宽把实板 Decode 锁死在 ~25–32 tok/s；</li><li><strong>错位破局</strong>：转向实验室 <strong>VCU118（0-HBM 双路 DDR4）+ A100</strong> 协同，主打微软原生三值 <strong><code>BitNet-b1.58-2B-4T</code></strong>，既贴合课题组做稀疏的基因，又精准避开拥挤的“W4A4 + 哈达玛旋转”红海！</li></ul><div class=\"callout blue\"><div class=\"callout-title\">🎯 新主线的 3 条原创支柱</div><ol><li><strong>双掩码 100% 精确稀疏跳读</strong>：利用 <code>2B-4T</code> 的 <code>ReLU² + 无偏置 SubLN + 对称 INT8</code>，生成 Mask 1（跳过 Up 整行 512 B）和 Mask 2（额外跳过量化成 0 的 Down 整列 512 B），正面 PK PowerInfer-2 式的 1,024 B 单 Gate 绑定。</li><li><strong>非 TGQ 统一 512 B 行/列双模式微架构</strong>：全 7 个投影零补零、单份权重无副本。前 6 个投影行主序直算（反相进位融合核，16 项点积 <code>242 → 212 LUT</code>，0 DSP）；Down 列主序外积（列入口单算 9-bit <code>±a_k</code> 广播 + 双路独立 8 深 <code>RAM32M16</code> LUTRAM 有序 <code>II=1</code> PSUM）。</li><li><strong>按批次与 DDR 服务自适应切换 + 独立门槛 128K LM Head</strong>：<code>B=1</code> 稀疏跳读，<code>B=8/16</code> 并集趋稠密时直接切顺序稠密流；LM Head 以完整 W8（328.34 MB）保底，独立验证数学可证的精确上界剪枝（真机复核流量 &lt;10% 才纳入）。</li></ol></div>"
+    },
+    {
+      "id": "ov-gates",
+      "title": "0.2 下周 Week-1 Go/No-Go 真机裁决门槛与退路（先证伪再写 RTL）",
+      "html": "<p>严禁拿“纸面少读 50% 字节”等价于“速度翻倍”！下周拿到 A100 和 VCU118 后，用真机毫秒数直接做裁决：</p><div class=\"table-hint\"><span>← 左右滑动查看完整门槛 →</span></div><div class=\"table-wrap\"><table><thead><tr><th>日程</th><th>真机探针任务</th><th>硬裁决门槛 &amp; 退路（B 计划）</th></tr></thead><tbody><tr><td><strong>D1–2 · A100</strong></td><td>固定官方冻结 checkpoint 与稠密 W1.6A8 参考锚；实测 30 层 Mask 1 (<code>u</code>)、Mask 2 (<code>d</code>)、<code>u-d</code> 与 <code>B=1/4/8/16</code> 并集</td><td>全零、阈值边界、<code>-128×-1</code> 等边缘夹具逐位等价；导出真实掩码 trace 给 VCU118 重放</td></tr><tr class=\"hl\"><td><strong>D1–3 · VCU118</strong></td><td>确认板卡 Rev、XDMA 协商与双 MIG 校准回读；同 trace 重放：稠密 vs 1,024 B 绑定 vs 分离 512 B 双掩码（扫 8/16/32 在途请求）</td><td>计入两阶段屏障后，稀疏相对稠密 <strong>Up+Down 服务时间降 ≥20%</strong>（全步净潜力 ≥10%）；双掩码须真跑赢 Gate-only 才单列贡献，否则退回 1,024 B 绑定；整体落空则切 VCU118 稠密非 TGQ 或 ZC706 备选</td></tr><tr><td><strong>D3–4 · 行列样机</strong></td><td>实测 64 B 行点积 / 列外积节拍、双路独立 PSUM 有序写回、全跳/反压/复位</td><td>动态掩码下逐位一致，写回严格先于重读，核对 LUTRAM 与时序</td></tr><tr><td><strong>D4–5 · 可选 Head</strong></td><td>末层激活对比特征子集、修正版 <code>r=64/128</code> 正交子空间与质心上界</td><td>数学证书 + 逐样本精确一致过关，且真实 DDR 复核流量 <strong>&lt;10%</strong>（冲 300 MB/步需 ≤~7%）才推进；否则老实保留完整 W8 保底</td></tr></tbody></table></div>"
+    }
+  ],
+  "quizzes": []
+}

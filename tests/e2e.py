@@ -1,0 +1,321 @@
+#!/usr/bin/env python3
+"""
+Playwright E2E + visual verification script for FPGA · LLM 研学笔记 PWA.
+Tests Phone (390x844) and Tablet (768x1024), continuous reader, 5 SVG diagrams,
+lightbox zoom, TOC drawer, quiz persistence, cross-project search, RTL & Collab
+books with slim topbar & theme sync, and true offline reload.
+"""
+
+from __future__ import annotations
+
+import functools
+import http.server
+import json
+import os
+import socketserver
+import threading
+import time
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parent.parent
+SHOT_DIR = Path(
+    os.environ.get(
+        "PWA_SHOT_DIR",
+        r"C:\Users\FANG-SHUN\.gemini\antigravity\brain\fb621f69-8524-4901-b862-0450b49b904b\scratch\pwa_verify_shots",
+    )
+)
+
+
+class QuietHandler(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, fmt, *args):
+        pass
+
+
+def start_server() -> tuple[socketserver.TCPServer, int]:
+    handler = functools.partial(QuietHandler, directory=str(ROOT))
+    httpd = socketserver.TCPServer(("127.0.0.1", 0), handler)
+    port = httpd.server_address[1]
+    t = threading.Thread(target=httpd.serve_forever, daemon=True)
+    t.start()
+    return httpd, port
+
+
+def assert_no_overflow(page, label: str) -> None:
+    metrics = page.evaluate(
+        "() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth })"
+    )
+    assert metrics["sw"] <= metrics["iw"] + 2, f"Horizontal overflow in {label}: {metrics}"
+
+
+def run_tests() -> None:
+    SHOT_DIR.mkdir(parents=True, exist_ok=True)
+    httpd, port = start_server()
+    base = f"http://127.0.0.1:{port}"
+    print(f"[e2e] Serving {ROOT} at {base}")
+
+    errors: list[str] = []
+
+    try:
+        with sync_playwright() as p:
+            browser = None
+            for kwargs in ({}, {"channel": "msedge"}, {"channel": "chrome"}):
+                try:
+                    browser = p.chromium.launch(**kwargs)
+                    break
+                except Exception:
+                    continue
+            if browser is None:
+                raise RuntimeError("No Chromium/Edge/Chrome browser available for Playwright")
+
+            # ==================== 1. PHONE (390x844) ====================
+            ctx = browser.new_context(
+                viewport={"width": 390, "height": 844},
+                device_scale_factor=2,
+                is_mobile=True,
+                has_touch=True,
+            )
+            page = ctx.new_page()
+            page.on("pageerror", lambda err: errors.append(f"phone pageerror: {err}"))
+            page.on(
+                "console",
+                lambda msg: errors.append(f"phone console.{msg.type}: {msg.text}")
+                if msg.type == "error"
+                else None,
+            )
+            page.on(
+                "response",
+                lambda res: errors.append(f"phone HTTP {res.status}: {res.url}")
+                if res.status >= 400
+                else None,
+            )
+
+            page.goto(base + "/", wait_until="networkidle")
+            page.wait_for_selector(".hero-card")
+
+            # Verify SW registered
+            sw_ok = page.evaluate(
+                "async () => { const r = await navigator.serviceWorker.ready; return !!r.active; }"
+            )
+            assert sw_ok, "Service Worker failed to become active"
+
+            # Verify Manifest
+            mf = page.evaluate("async () => (await fetch('./manifest.webmanifest')).json()")
+            assert mf["display"] == "standalone", f"Unexpected manifest display: {mf}"
+
+            # Verify Project separation & exclusions
+            home_txt = page.inner_text("#view-home")
+            assert "项目一 · VCU118 / BitNet-b1.58-2B-4T" in home_txt
+            assert "项目二 · ZC706 / TeLLMe Phase-1" in home_txt
+            assert "TeLLMe ZC706 · 纯硬件 RTL 代码库" in home_txt
+            assert "TeLLMe V5 · Collab 协作与实验档案" in home_txt
+            assert "已更新至 Day 3（共 7 天）" in home_txt
+            for forbidden in ("英文文献", "硬件手册", "HARDWARE_GUIDE", "PAPER_LIBRARY"):
+                assert forbidden not in home_txt, f"Forbidden text found on home: {forbidden}"
+            assert_no_overflow(page, "phone-home")
+            page.screenshot(path=str(SHOT_DIR / "01_phone_home_light.png"), full_page=True)
+            print("[e2e] PASS phone home (light)")
+
+            # Open Continuous Reader
+            page.click("#open-full-study")
+            page.wait_for_selector("#day03")
+            reader_txt = page.inner_text("#view-reader")
+            assert "0.004" in reader_txt and "0.254" in reader_txt, "Day 1 SubLN 4-channel walkthrough missing!"
+            assert "0.635" in reader_txt, "Day 1 rounding boundary example missing!"
+            assert "416.809 MB" in reader_txt, "Day 1 30-layer byte ledger missing!"
+            assert "0.0004" not in reader_txt, "Old Codex math bug detected!"
+            assert_no_overflow(page, "phone-reader")
+
+            # Check all 5 SVG diagrams rendered with non-zero bounding boxes
+            svg_info = page.evaluate(
+                """() => Array.from(document.querySelectorAll('#view-reader .svg-figure svg')).map((s, i) => {
+                    const r = s.getBoundingClientRect();
+                    return { idx: i+1, w: Math.round(r.width), h: Math.round(r.height), texts: s.querySelectorAll('text').length };
+                })"""
+            )
+            print(f"[e2e] SVGs detected: {svg_info}")
+            assert len(svg_info) == 5, f"Expected 5 SVGs, got {len(svg_info)}"
+            for info in svg_info:
+                assert info["w"] >= 300 and info["h"] >= 150, f"SVG too small: {info}"
+
+            # Screenshot each key SVG section on phone (Light mode)
+            figs = page.locator("#view-reader .svg-figure")
+            for i in range(5):
+                figs.nth(i).scroll_into_view_if_needed()
+                page.wait_for_timeout(120)
+                page.screenshot(path=str(SHOT_DIR / f"02_phone_svg_{i+1}_light.png"))
+
+            # Test Lightbox zoom on Fig 1
+            figs.nth(0).locator(".svg-zoom-btn").click()
+            page.wait_for_selector("#lightbox:not([hidden])")
+            page.click("#lb-zoom-in")
+            assert page.inner_text("#lb-zoom-reset").strip() == "130%"
+            page.screenshot(path=str(SHOT_DIR / "03_phone_lightbox.png"))
+            page.click("#lb-close")
+
+            # Test TOC Drawer jump to Day 3 table
+            page.click("#btn-toc")
+            page.wait_for_selector("#drawer:not([hidden])")
+            page.locator('#drawer-body a[data-toc-id="d3-table"]').click()
+            page.wait_for_timeout(800)
+            tbox = page.locator("#d3-table").bounding_box()
+            assert tbox and -100 <= tbox["y"] <= 400, f"TOC jump to #d3-table missed viewport: {tbox}"
+            page.screenshot(path=str(SHOT_DIR / "04_phone_day3_table.png"))
+            print("[e2e] PASS phone reader + 5 SVGs + lightbox + TOC")
+
+            # Switch theme to Dark & verify SVG dark theme screenshot
+            page.click("#btn-theme")  # light -> dark
+            assert page.get_attribute("html", "data-theme") == "dark"
+            figs.nth(0).scroll_into_view_if_needed()
+            page.wait_for_timeout(120)
+            page.screenshot(path=str(SHOT_DIR / "05_phone_svg1_dark.png"))
+            figs.nth(3).scroll_into_view_if_needed()
+            page.wait_for_timeout(120)
+            page.screenshot(path=str(SHOT_DIR / "06_phone_svg4_dark.png"))
+
+            # Switch theme to Sepia briefly & verify
+            page.click("#btn-theme")  # dark -> sepia
+            assert page.get_attribute("html", "data-theme") == "sepia"
+            # Back to Dark for RTL code verification
+            page.click("#btn-theme")  # sepia -> light
+            page.click("#btn-theme")  # light -> dark
+            assert page.get_attribute("html", "data-theme") == "dark"
+
+            # Test Quiz tab + mastery persistence
+            page.click('.tab-btn[data-tab="quiz"]')
+            page.wait_for_selector("#quiz-card")
+            assert "1 / 17" in page.inner_text("#view-quiz")
+            page.click("#quiz-card")
+            page.wait_for_selector(".quiz-answer")
+            page.click('.rate-btn[data-rate="done"]')
+            assert "已掌握 1 / 17" in page.inner_text("#view-quiz")
+            page.screenshot(path=str(SHOT_DIR / "07_phone_quiz_dark.png"))
+            page.reload(wait_until="networkidle")
+            page.click('.tab-btn[data-tab="quiz"]')
+            page.wait_for_selector("#quiz-card")
+            assert "已掌握 1 / 17" in page.inner_text("#view-quiz"), "Quiz mastery did not persist"
+            print("[e2e] PASS quiz + persistence")
+
+            # Test Cross-project Global Search -> RTL deep link
+            page.click('.tab-btn[data-tab="search"]')
+            page.fill("#global-search", "SubLN")
+            assert "项目一" in page.inner_text("#search-results")
+            page.fill("#global-search", "Task 08")
+            assert "项目二 · TeLLMe_V5 Collab" in page.inner_text("#search-results")
+            page.fill("#global-search", "transformer_layer_top")
+            assert "项目二 · TeLLMe_ZC706 RTL" in page.inner_text("#search-results")
+            page.screenshot(path=str(SHOT_DIR / "08_phone_search.png"))
+
+            # Click RTL hit and verify book opens with target <details> expanded, theme synced, clean topbar
+            page.locator('#search-results a[data-book="rtl"]').first.click()
+            page.wait_for_url("**/books/tellme-rtl.html*")
+            page.wait_for_timeout(300)
+            assert page.get_attribute("html", "data-theme") == "dark", "Theme did not sync into RTL book"
+            assert page.locator(".back-app-btn").is_visible(), "Back button missing in RTL book"
+            # Verify first-click theme toggle inside RTL book changes dark -> sepia immediately!
+            page.click("#themeBtn")
+            assert page.get_attribute("html", "data-theme") == "sepia", "RTL theme first-click desynced!"
+            page.click("#themeBtn")  # sepia -> light
+            page.click("#themeBtn")  # light -> dark
+            assert page.get_attribute("html", "data-theme") == "dark"
+            page.screenshot(path=str(SHOT_DIR / "09_phone_rtl_top.png"))
+
+            # Scroll down inside RTL book and verify compact topbar collapses search bar
+            page.evaluate("window.scrollTo(0, 420)")
+            page.wait_for_timeout(200)
+            has_compact = page.evaluate("document.querySelector('.topbar').classList.contains('compact-scroll')")
+            assert has_compact, "RTL topbar did not enter compact-scroll mode on scroll down"
+            page.screenshot(path=str(SHOT_DIR / "10_phone_rtl_scrolled.png"))
+            print("[e2e] PASS RTL book deep-link + theme sync + slim scroll topbar")
+
+            # Click ‹ 项目 back to Home
+            page.click(".back-app-btn")
+            page.wait_for_selector(".hero-card")
+
+            # Open Collab book via shortcut chip
+            page.locator('a[href*="./books/tellme-collab.html#live_0_BOARD_md"]').click()
+            page.wait_for_url("**/books/tellme-collab.html#live_0_BOARD_md")
+            page.wait_for_timeout(300)
+            assert page.get_attribute("html", "data-theme") == "dark", "Theme did not sync into Collab book"
+            board_open = page.evaluate("document.getElementById('live_0_BOARD_md').open")
+            assert board_open, "Collab target #live_0_BOARD_md was not auto-opened"
+            # Test first-click theme toggle in Collab (dark -> sepia -> light)
+            page.click("#themeBtn")
+            assert page.get_attribute("html", "data-theme") == "sepia", "Collab theme first-click desynced!"
+            page.click("#themeBtn")
+            assert page.get_attribute("html", "data-theme") == "light"
+            page.screenshot(path=str(SHOT_DIR / "11_phone_collab_light.png"))
+            print("[e2e] PASS Collab book deep-link + theme sync")
+
+            # Return to App -> Settings -> One-tap Offline Cache -> Test True Offline!
+            page.click(".back-app-btn")
+            page.wait_for_selector(".hero-card")
+            assert page.get_attribute("html", "data-theme") == "light", "Theme sync back from Collab failed"
+            page.click('.tab-btn[data-tab="settings"]')
+            page.wait_for_selector("#btn-offline-all")
+            page.click("#btn-offline-all")
+            page.wait_for_function(
+                "() => (document.getElementById('offline-status')?.textContent || '').includes('离线缓存完成')",
+                timeout=15000,
+            )
+            print("[e2e] Offline cache status:", page.inner_text("#offline-status"))
+
+            # Go completely OFFLINE and verify Home, Reader, RTL, and Collab load from cache!
+            ctx.set_offline(True)
+            page.goto(base + "/", wait_until="domcontentloaded")
+            page.wait_for_selector(".hero-card")
+            page.click("#open-full-study")
+            page.wait_for_selector("#day03")
+            page.goto(base + "/books/tellme-rtl.html", wait_until="domcontentloaded")
+            page.wait_for_selector(".doc-card")
+            page.goto(base + "/books/tellme-collab.html", wait_until="domcontentloaded")
+            page.wait_for_selector(".doc-card")
+            ctx.set_offline(False)
+            print("[e2e] PASS true offline reload (Home + Reader + RTL + Collab)")
+            ctx.close()
+
+            # ==================== 2. TABLET (768x1024) ====================
+            tctx = browser.new_context(
+                viewport={"width": 768, "height": 1024},
+                device_scale_factor=2,
+            )
+            tpage = tctx.new_page()
+            tpage.on("pageerror", lambda err: errors.append(f"tablet pageerror: {err}"))
+            tpage.on(
+                "console",
+                lambda msg: errors.append(f"tablet console.{msg.type}: {msg.text}")
+                if msg.type == "error"
+                else None,
+            )
+            tpage.goto(base + "/", wait_until="networkidle")
+            tpage.wait_for_selector(".hero-card")
+            assert_no_overflow(tpage, "tablet-home")
+            tpage.screenshot(path=str(SHOT_DIR / "12_tablet_home.png"))
+
+            tpage.click("#open-full-study")
+            tpage.wait_for_selector("#day03")
+            assert_no_overflow(tpage, "tablet-reader")
+            tpage.locator("#day01").scroll_into_view_if_needed()
+            tpage.wait_for_timeout(150)
+            tpage.screenshot(path=str(SHOT_DIR / "13_tablet_day1.png"))
+            tpage.locator("#d3-table").scroll_into_view_if_needed()
+            tpage.wait_for_timeout(150)
+            tpage.screenshot(path=str(SHOT_DIR / "14_tablet_day3_table.png"))
+            print("[e2e] PASS tablet home + Day 1 + Day 3")
+            tctx.close()
+
+            browser.close()
+    finally:
+        httpd.shutdown()
+
+    if errors:
+        print("[e2e] ERRORS DETECTED:")
+        for e in errors:
+            print("  -", e)
+        raise SystemExit(1)
+    print(f"[e2e] ALL CHECKS PASSED! Screenshots saved in {SHOT_DIR}")
+
+
+if __name__ == "__main__":
+    run_tests()

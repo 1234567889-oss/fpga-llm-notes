@@ -1,30 +1,101 @@
 <!doctype html>
 <html lang="zh-CN" data-theme="light">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#ffffff">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="FPGA研学">
-  <title>BitNet &amp; FPGA 研学库</title>
-  <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="./assets/icon-192.png">
-  <link rel="stylesheet" href="./style.css">
-  <script type="module" src="./app.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="color-scheme" content="light dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="FPGA研学">
+<meta name="description" content="个人 FPGA / LLM 研学笔记 App：按项目分类管理 BitNet-b1.58-2B-4T 预备周精讲、架构流程图、刷题抽认卡与 TeLLMe ZC706 RTL / Collab 代码与归档。">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./assets/icon-192.png">
+<link rel="stylesheet" href="./style.css">
+<title>FPGA · LLM 研学笔记</title>
 </head>
 <body>
-  <a href="#main" class="skip-link">跳到内容</a>
-  <header id="app-header" class="app-header"></header>
-  <main id="main" class="main" tabindex="-1" aria-busy="true">
-    <p class="loading" role="status">正在载入书架…</p>
-  </main>
-  <nav id="app-nav" class="app-nav" aria-label="主导航"></nav>
-  <dialog id="toc-dialog" class="toc-dialog" aria-labelledby="toc-title"></dialog>
-  <dialog id="note-dialog" class="note-dialog" aria-labelledby="note-title"></dialog>
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-  <noscript><p class="main">开启 JavaScript 后即可打开研学库。</p></noscript>
+
+<header class="topbar" id="topbar">
+  <div class="topbar-left" id="topbar-left">
+    <img class="brand-icon" src="./assets/icon.svg" alt="" width="24" height="24">
+    <span class="brand-title">FPGA · LLM 研学笔记</span>
+  </div>
+  <div class="topbar-right">
+    <button class="icon-btn" id="btn-toc" hidden aria-label="打开目录">☰ 目录</button>
+    <button class="icon-btn" id="btn-theme" aria-label="切换主题">☀️</button>
+    <button class="icon-btn" id="btn-font-dec" aria-label="缩小字号">A-</button>
+    <button class="icon-btn" id="btn-font-inc" aria-label="放大字号">A+</button>
+  </div>
+</header>
+
+<main class="main" id="main">
+  <!-- View 1: Home (Grouped by Project) -->
+  <section class="view" id="view-home"></section>
+
+  <!-- View 2: Continuous Scroll Study Reader -->
+  <section class="view" id="view-reader" hidden></section>
+
+  <!-- View 3: Flashcards / Quiz -->
+  <section class="view" id="view-quiz" hidden></section>
+
+  <!-- View 4: Cross-Project Global Search -->
+  <section class="view" id="view-search" hidden></section>
+
+  <!-- View 5: Settings & Offline PWA -->
+  <section class="view" id="view-settings" hidden></section>
+</main>
+
+<!-- Bottom App Navigation (4 clean tabs) -->
+<nav class="tabbar" id="tabbar" role="tablist" aria-label="主导航">
+  <button class="tab-btn active" data-tab="home" role="tab" aria-selected="true">
+    <span class="tab-ic">📚</span><span class="tab-lb">项目</span>
+  </button>
+  <button class="tab-btn" data-tab="quiz" role="tab" aria-selected="false">
+    <span class="tab-ic">🧠</span><span class="tab-lb">刷题</span>
+  </button>
+  <button class="tab-btn" data-tab="search" role="tab" aria-selected="false">
+    <span class="tab-ic">🔍</span><span class="tab-lb">搜索</span>
+  </button>
+  <button class="tab-btn" data-tab="settings" role="tab" aria-selected="false">
+    <span class="tab-ic">⚙️</span><span class="tab-lb">设置</span>
+  </button>
+</nav>
+
+<!-- Slide-out TOC Drawer for Reader -->
+<div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+<aside class="drawer" id="drawer" aria-label="文章目录" hidden>
+  <div class="drawer-head">
+    <span>📑 预备周目录</span>
+    <button class="icon-btn" id="drawer-close" aria-label="关闭目录">✕</button>
+  </div>
+  <div class="drawer-body" id="drawer-body"></div>
+</aside>
+
+<!-- Fullscreen Lightbox for SVG Architecture Diagrams -->
+<div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="放大查看架构图">
+  <div class="lightbox-bar">
+    <span class="lightbox-title" id="lightbox-title">架构图</span>
+    <div class="lightbox-actions">
+      <button class="icon-btn" id="lb-zoom-out" aria-label="缩小">－</button>
+      <button class="icon-btn" id="lb-zoom-reset" aria-label="重置">100%</button>
+      <button class="icon-btn" id="lb-zoom-in" aria-label="放大">＋</button>
+      <button class="icon-btn" id="lb-close" aria-label="关闭">✕</button>
+    </div>
+  </div>
+  <div class="lightbox-stage" id="lightbox-stage">
+    <div class="lightbox-canvas" id="lightbox-canvas"></div>
+  </div>
+</div>
+
+<!-- Floating Back-to-Top -->
+<button class="fab-top" id="fab-top" hidden aria-label="回到顶部">↑</button>
+
+<!-- Toast & Update Banner -->
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="./app.js"></script>
 </body>
 </html>

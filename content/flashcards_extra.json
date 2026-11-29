@@ -1,0 +1,66 @@
+[
+  {
+    "id": "fc-1",
+    "category": "硬数字锚",
+    "tags": ["Day 1", "硬数字"],
+    "day": 1,
+    "question": "BitNet-b1.58-2B-4T 的 30 层纯三值权重、Up+Down 占比、以及 W8 LM Head 各是多少 MB？",
+    "answerHtml": "<p>30 层主干共 <strong>416.8 MB</strong>（QKVO <code>98.304 MB</code> + Gate/Up/Down 各 <code>106.168 MB</code>）；其中 Up + Down = <code>212.34 MB</code>，占主干 <strong>50.94%</strong>；128,256 词表的 W8 LM Head 高达 <strong>328.34 MB</strong>（若用 BF16 则是 656.67 MB）。</p>"
+  },
+  {
+    "id": "fc-2",
+    "category": "硬数字锚",
+    "tags": ["Day 1", "硬数字"],
+    "day": 1,
+    "question": "为什么说 2B-4T 的 SubLN 计算 RMS 时，即使跳过了 50% 的通道，分母依然必须严格除以 6,912？",
+    "answerHtml": "<p>跳过的通道值严格为 <code>0</code>，<code>0² = 0</code> 不影响分子平方和 Σ y_j²，但如果分母改成活跃通道数，开方出的 RMS 会彻底改变，破坏与稠密参考的 100% 逐位等价！</p>"
+  },
+  {
+    "id": "fc-3",
+    "category": "组会弹药",
+    "tags": ["Day 2", "审稿人挑刺"],
+    "day": 2,
+    "question": "为什么 1.58-bit 模型不像常规 W4A4 那样用哈达玛旋转（Hadamard Rotation）消除离群点？",
+    "answerHtml": "<p>引用微软 <code>BitNet a4.8 §1</code> 原话：4-bit 模型可以把旋转矩阵离线乘进权重吸收掉，但 <strong>1.58-bit 权重只有 {-1, 0, +1}，根本吸收不了旋转矩阵</strong>；若在线做哈达玛变换，额外计算开销太大。</p>"
+  },
+  {
+    "id": "fc-4",
+    "category": "物理直觉",
+    "tags": ["Day 2", "硬件直觉"],
+    "day": 2,
+    "question": "用一句话解释什么是 FFN 里的“神经元”，以及苹果 LLM in a Flash 的“行列捆绑”干了什么？",
+    "answerHtml": "<p>一个“神经元 i” = FFN 中间 6,912 个通道里的<strong>第 i 个通道</strong>（绑定 Gate 第 i 行、Up 第 i 行、Down 第 i 列，各 512 B）。行列捆绑就是把同神经元的 Up 和 Down 缝成 1,024 B 连续大包，开一次门搬两倍货，平摊随机访存延迟。</p>"
+  },
+  {
+    "id": "fc-5",
+    "category": "Week-1 硬门槛",
+    "tags": ["Day 2", "审稿人挑刺"],
+    "day": 2,
+    "question": "下周 VCU118 真机重放时，稀疏主线和 128K LM Head 的 Go/No-Go 硬门槛分别是什么？",
+    "answerHtml": "<p>• <strong>稀疏主线</strong>：计入两阶段屏障后，Up+Down 服务时间相对同板稠密必须降 <strong>≥20%</strong>（全步净潜力 ≥10%），且双掩码须真跑赢 Gate-only 1,024 B 绑定；<br>• <strong>128K Head</strong>：数学证书 + 逐样本精确一致过关，且真实 DDR4 复核字节 <strong>&lt;10%</strong>（冲 300 MB/步需 ≤~7%）才纳入，否则保留完整 W8。</p>"
+  },
+  {
+    "id": "fc-6",
+    "category": "硬数字锚",
+    "tags": ["Day 3", "PENSA"],
+    "day": 3,
+    "question": "背出 PENSA（Alveo U50, 104.1 MHz）在 N=128 和 N=2048 的单流 vs 双流实测吞吐！",
+    "answerHtml": "<p>• <strong>N=128</strong>：单流 <strong>37.15 tok/s</strong> · 双流合计 <strong>58.09 tok/s</strong><br>• <strong>N=2048</strong>：单流 <strong>17.92 tok/s</strong> · 双流合计 <strong>24.60 tok/s</strong><br>（功耗 33.46 W，全系统占 26/32 个 HBM 伪通道，BF16 Head 656.6 MB。）</p>"
+  },
+  {
+    "id": "fc-7",
+    "category": "微架构锚",
+    "tags": ["Day 3", "硬件直觉"],
+    "day": 3,
+    "question": "我们的非 TGQ 核对前 6 个投影和 Down 投影分别采用什么算术优化？",
+    "answerHtml": "<p>• <strong>前 6 投影（行点积）</strong>：反相掩码 + 跨 token 共享负计数进位融合（16 项点积 LUT <code>242 → 212</code>，净省 12.4%，0 DSP）；<br>• <strong>Down 投影（列外积）</strong>：列入口单算 1 次 9-bit <code>±a_k</code>（防 <code>a=-128</code> 溢出、免全行负计数错位）广播给 320 路 + 双路独立 8 深 <code>RAM32M16</code> LUTRAM 有序 <code>II=1</code> 累加。</p>"
+  },
+  {
+    "id": "fc-8",
+    "category": "容量红线",
+    "tags": ["Day 1", "硬数字"],
+    "day": 1,
+    "question": "VCU118 片上 URAM 和 BRAM 原始容量分别是多少 MB？双路 DDR4-2400 的理论峰值与规划持续带宽各是多少？",
+    "answerHtml": "<p>• <strong>片上 SRAM</strong>：960 个 URAM288 = <strong>35.39 MB</strong> + 2,160 个 BRAM36 = <strong>9.95 MB</strong>（合计 45.34 MB / 43.24 MiB）；<br>• <strong>双路 DDR4-2400</strong>（各 64-bit 有效数据）：理想峰值 <strong>38.4 GB/s</strong>，规划持续带宽 <strong>24–28 GB/s</strong>（待下周实板校准实测）。</p>"
+  }
+]

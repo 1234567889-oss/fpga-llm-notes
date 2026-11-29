@@ -1,1 +1,19 @@
-{"name":"BitNet & FPGA 研学库","short_name":"FPGA研学","description":"BitNet 2B-4T 预备周笔记、公开论文速查和离线抽认卡","lang":"zh-CN","start_url":"./","scope":"./","id":"./","display":"standalone","orientation":"any","background_color":"#f6f7f9","theme_color":"#0969da","icons":[{"src":"./assets/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},{"src":"./assets/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},{"src":"./assets/icon-maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"},{"src":"./assets/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]}
+{
+  "name": "FPGA · LLM 研学笔记",
+  "short_name": "FPGA研学",
+  "description": "按项目分类管理 BitNet-b1.58-2B-4T 预备周精讲、架构流程图、刷题抽认卡与 TeLLMe ZC706 RTL / Collab 代码档案，支持离线使用",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "id": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f5f7fa",
+  "theme_color": "#ffffff",
+  "icons": [
+    {"src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "assets/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+    {"src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
+  ]
+}

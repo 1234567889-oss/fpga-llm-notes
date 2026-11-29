@@ -1,0 +1,50 @@
+/* Clean slim topbar override for integrated RTL & Collab legacy HTML books */
+.topbar {
+  padding: calc(7px + env(safe-area-inset-top, 0px)) 8px 7px !important;
+  gap: 5px !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+}
+.topbar .brand {
+  font-size: 0.86rem !important;
+  min-width: 0 !important;
+  flex: 1 1 80px !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.topbar .btn {
+  padding: 5px 8px !important;
+  font-size: 0.78rem !important;
+  border-radius: 7px !important;
+  flex-shrink: 0 !important;
+}
+.topbar .back-app-btn {
+  border-color: var(--accent) !important;
+  color: var(--accent) !important;
+  background: var(--accent-soft, rgba(9, 105, 218, 0.12)) !important;
+  font-weight: 700 !important;
+}
+.topbar .search-bar {
+  flex: 1 0 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  margin-top: 2px !important;
+}
+.topbar .search-bar .search-input {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+.topbar.compact-scroll .search-bar {
+  display: none !important;
+}
+.drawer-head {
+  padding-top: calc(13px + env(safe-area-inset-top, 0px)) !important;
+}
+.doc-card {
+  scroll-margin-top: 64px !important;
+}
+.container {
+  padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px)) !important;
+}
