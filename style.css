@@ -465,6 +465,28 @@ body {
   background: var(--amber-soft);
   border-color: var(--amber-bd);
 }
+.book-icon.milestone {
+  background: var(--green-soft);
+  border-color: var(--green-bd);
+}
+.book-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 3px;
+}
+.book-title-row .book-title { margin-bottom: 0; }
+.mini-tag {
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--green-soft);
+  color: var(--green);
+  border: 1px solid var(--green-bd);
+  white-space: nowrap;
+}
 .book-info { flex: 1; min-width: 0; }
 .book-title {
   font-weight: 800;

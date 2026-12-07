@@ -24,6 +24,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CONTENT_DIR = ROOT / "content"
 DAYS_DIR = CONTENT_DIR / "days"
+REPORTS_DIR = CONTENT_DIR / "reports"
 DATA_DIR = ROOT / "data"
 BOOKS_DIR = ROOT / "books"
 SW_PATH = ROOT / "sw.js"
@@ -198,6 +199,31 @@ def build() -> None:
         extra_cards = json.loads(extra_path.read_text(encoding="utf-8"))
         all_quizzes.extend(extra_cards)
 
+    # 1b. Load Project 1 Engineering Milestone Report
+    report_path = REPORTS_DIR / "milestone_2026_12_07.json"
+    report_data = json.loads(report_path.read_text(encoding="utf-8"))
+    report_sections_count = 0
+    report_shortcuts: list[dict] = []
+    for ch in report_data.get("chapters", []):
+        report_shortcuts.append({"title": ch["shortTitle"], "anchor": ch["id"]})
+        for sec in ch.get("sections", []):
+            plain = strip_html(sec.get("html", ""))
+            search_index.append(
+                {
+                    "book": "report",
+                    "anchor": sec["id"],
+                    "href": f"#report/{sec['id']}",
+                    "title": f"{ch['shortTitle']} · {sec['title']}",
+                    "text": plain[:2400],
+                }
+            )
+            report_sections_count += 1
+        for q in ch.get("quizzes", []):
+            q_copy = dict(q)
+            q_copy["day"] = 0
+            q_copy["group"] = "report"
+            all_quizzes.append(q_copy)
+
     # 2. Build integrated Project 2 RTL & Collab HTML books
     rtl_src = resolve_source(RTL_CANDIDATES, "TeLLMe ZC706 RTL")
     collab_src = resolve_source(COLLAB_CANDIDATES, "TeLLMe V5 Collab")
@@ -241,12 +267,14 @@ def build() -> None:
         collab_ids,
     )
 
-    # 3. Emit study_all.json, quizzes.json, search_index.json
+    # 3. Emit study_all.json, milestone_report.json, quizzes.json, search_index.json
     study_all_path = DATA_DIR / "study_all.json"
+    milestone_out_path = DATA_DIR / "milestone_report.json"
     quizzes_path = DATA_DIR / "quizzes.json"
     search_path = DATA_DIR / "search_index.json"
 
     study_all_path.write_text(json.dumps({"chapters": chapters}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    milestone_out_path.write_text(json.dumps(report_data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     quizzes_path.write_text(json.dumps(all_quizzes, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     search_path.write_text(json.dumps(search_index, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
@@ -286,6 +314,7 @@ def build() -> None:
         BOOKS_DIR / "bridge.css",
         BOOKS_DIR / "bridge.js",
         study_all_path,
+        milestone_out_path,
         quizzes_path,
         search_path,
         rtl_out,
@@ -304,6 +333,14 @@ def build() -> None:
         "builtAt": built_at,
         "totalBytes": total_bytes,
         "days": days_meta,
+        "milestoneReport": {
+            "id": report_data["id"],
+            "title": "阶段工程笔记 · 算法立项 → 300 MHz 物理签核",
+            "badge": "WNS +0.054 ns · 12-07",
+            "meta": "2026-12-02 → 12-07 · dual_5_8 纯整数路线 · 五臂实采/仿真数据 · 8 大踩坑实录 · 三 SLR 硬分区签核 · 3 张高清矢量图",
+            "updatedAt": report_data.get("updatedAt", "2026-12-07"),
+            "shortcuts": report_shortcuts,
+        },
         "archives": [
             {
                 "id": "rtl",
@@ -342,7 +379,8 @@ def build() -> None:
     print(f"[build] cacheVersion = {cache_version}")
     print(f"[build] chapters     = {len(chapters)} (done days: {sorted(done_day_map.keys())})")
     print(f"[build] quizzes      = {len(all_quizzes)}")
-    print(f"[build] search items = {len(search_index)} (study={len(search_index)-len(rtl_cards)-len(collab_cards)}, rtl={len(rtl_cards)}, collab={len(collab_cards)})")
+    study_cnt = len(search_index) - len(rtl_cards) - len(collab_cards) - report_sections_count
+    print(f"[build] search items = {len(search_index)} (study={study_cnt}, report={report_sections_count}, rtl={len(rtl_cards)}, collab={len(collab_cards)})")
     print(f"[build] total size   = {total_bytes / (1024*1024):.2f} MB")
     print(f"[build] rtl shortcuts    = {len(rtl_shortcuts)}")
     print(f"[build] collab shortcuts = {len(collab_shortcuts)}")

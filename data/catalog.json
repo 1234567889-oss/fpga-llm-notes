@@ -1,7 +1,7 @@
 {
-  "cacheVersion": "v2-4237e144",
-  "builtAt": "2026-11-29 15:34",
-  "totalBytes": 2901832,
+  "cacheVersion": "v2-575a009e",
+  "builtAt": "2026-12-07 12:56",
+  "totalBytes": 2999164,
   "days": [
     {
       "id": "day01",
@@ -53,6 +53,43 @@
       "title": "TVLSI 论文叙事与 Week-1 上板清点"
     }
   ],
+  "milestoneReport": {
+    "id": "milestone_2026_12_07",
+    "title": "阶段工程笔记 · 算法立项 → 300 MHz 物理签核",
+    "badge": "WNS +0.054 ns · 12-07",
+    "meta": "2026-12-02 → 12-07 · dual_5_8 纯整数路线 · 五臂实采/仿真数据 · 8 大踩坑实录 · 三 SLR 硬分区签核 · 3 张高清矢量图",
+    "updatedAt": "2026-12-07",
+    "shortcuts": [
+      {
+        "title": "0 速览",
+        "anchor": "rep-sec0"
+      },
+      {
+        "title": "1 dual_5_8 协同",
+        "anchor": "rep-sec1"
+      },
+      {
+        "title": "2 实采与仿真",
+        "anchor": "rep-sec2"
+      },
+      {
+        "title": "3 八大踩坑",
+        "anchor": "rep-sec3"
+      },
+      {
+        "title": "4 当前状态",
+        "anchor": "rep-sec4"
+      },
+      {
+        "title": "5 困难与风险",
+        "anchor": "rep-sec5"
+      },
+      {
+        "title": "6 发文路线图",
+        "anchor": "rep-sec6"
+      }
+    ]
+  },
   "archives": [
     {
       "id": "rtl",

@@ -111,13 +111,72 @@ def run_tests() -> None:
             assert "TeLLMe ZC706 · 纯硬件 RTL 代码库" in home_txt
             assert "TeLLMe V5 · Collab 协作与实验档案" in home_txt
             assert "已更新至 Day 5（共 7 天）" in home_txt
+            assert "阶段工程笔记 · 算法立项 → 300 MHz 物理签核" in home_txt
+            assert "WNS +0.054 ns" in home_txt
             for forbidden in ("英文文献", "硬件手册", "HARDWARE_GUIDE", "PAPER_LIBRARY"):
                 assert forbidden not in home_txt, f"Forbidden text found on home: {forbidden}"
             assert_no_overflow(page, "phone-home")
-            page.screenshot(path=str(SHOT_DIR / "01_phone_home_light.png"), full_page=True)
-            print("[e2e] PASS phone home (light)")
+            page.screenshot(path=str(SHOT_DIR / "rep_phone_home_light.png"), full_page=True)
+            print("[e2e] PASS phone home (light, includes milestone card)")
 
-            # Open Continuous Reader
+            # Open Milestone Engineering Report
+            page.click("#open-milestone-report")
+            page.wait_for_selector("#rep-sec6")
+            rep_txt = page.inner_text("#view-reader")
+            assert "dual_5_8" in rep_txt and "80,159,230 B" in rep_txt and "0.648 ms/token" in rep_txt
+            assert "+0.054 / 0.000 ns" in rep_txt and "SLR2" in rep_txt
+            assert_no_overflow(page, "phone-report")
+
+            rep_svgs = page.evaluate(
+                """() => Array.from(document.querySelectorAll('#view-reader .svg-figure svg')).map((s, i) => {
+                    const r = s.getBoundingClientRect();
+                    return { idx: i+1, w: Math.round(r.width), h: Math.round(r.height), texts: s.querySelectorAll('text').length };
+                })"""
+            )
+            print(f"[e2e] Milestone report SVGs: {rep_svgs}")
+            assert len(rep_svgs) == 3, f"Expected 3 SVGs in milestone report, got {len(rep_svgs)}"
+            for info in rep_svgs:
+                assert info["w"] >= 300 and info["h"] >= 150, f"Report SVG too small: {info}"
+
+            rep_figs = page.locator("#view-reader .svg-figure")
+            for i in range(3):
+                rep_figs.nth(i).scroll_into_view_if_needed()
+                page.wait_for_timeout(120)
+                page.screenshot(path=str(SHOT_DIR / f"rep_phone_svg_{i+1}_light.png"))
+
+            # Lightbox zoom on Fig R3 (SLR floorplan)
+            rep_figs.nth(2).locator(".svg-zoom-btn").click()
+            page.wait_for_selector("#lightbox:not([hidden])")
+            page.click("#lb-zoom-in")
+            assert page.inner_text("#lb-zoom-reset").strip() == "130%"
+            page.screenshot(path=str(SHOT_DIR / "rep_phone_lightbox_r3.png"))
+            page.click("#lb-close")
+
+            # TOC Drawer in report mode -> jump to Pitfall 8 SLR table
+            page.click("#btn-toc")
+            page.wait_for_selector("#drawer:not([hidden])")
+            assert "工程签核目录" in page.inner_text("#drawer .drawer-head")
+            page.locator('#drawer-body a[data-toc-id="rep-3-pit8-slr"]').click()
+            page.wait_for_timeout(200)
+            rbox = page.locator("#rep-3-pit8-slr").bounding_box()
+            assert rbox and -100 <= rbox["y"] <= 400, f"Report TOC jump missed viewport: {rbox}"
+
+            # Dark mode screenshot of Fig R3
+            page.click("#btn-theme")  # light -> dark
+            assert page.get_attribute("html", "data-theme") == "dark"
+            rep_figs.nth(2).scroll_into_view_if_needed()
+            page.wait_for_timeout(120)
+            page.screenshot(path=str(SHOT_DIR / "rep_phone_svg3_dark.png"))
+            page.click("#btn-theme")  # dark -> sepia
+            page.click("#btn-theme")  # sepia -> light
+            assert page.get_attribute("html", "data-theme") == "light"
+
+            # Return Home & open Study Reader (verify switching reader kind works cleanly!)
+            page.click("#btn-back-home")
+            page.wait_for_selector("#open-full-study")
+            print("[e2e] PASS milestone report (3 SVGs + lightbox + TOC + dark mode)")
+
+            # Open Continuous Study Reader
             page.click("#open-full-study")
             page.wait_for_selector("#day05")
             reader_txt = page.inner_text("#view-reader")
@@ -184,26 +243,33 @@ def run_tests() -> None:
             page.click("#btn-theme")  # light -> dark
             assert page.get_attribute("html", "data-theme") == "dark"
 
-            # Test Quiz tab + Day 4/5 filters + mastery persistence
+            # Test Quiz tab + Day 4/5 + report filters + mastery persistence
             page.click('.tab-btn[data-tab="quiz"]')
             page.wait_for_selector("#quiz-card")
-            assert "1 / 27" in page.inner_text("#view-quiz")
+            assert "1 / 33" in page.inner_text("#view-quiz")
             page.click('button[data-qf="d4"]')
             assert "1 / 5" in page.inner_text("#view-quiz")
             page.click('button[data-qf="d5"]')
             assert "1 / 5" in page.inner_text("#view-quiz")
+            page.click('button[data-qf="report"]')
+            assert "1 / 6" in page.inner_text("#view-quiz")
             page.click('button[data-qf="all"]')
             page.click("#quiz-card")
             page.wait_for_selector(".quiz-answer")
             page.click('.rate-btn[data-rate="done"]')
-            assert "已掌握 1 / 27" in page.inner_text("#view-quiz")
+            assert "已掌握 1 / 33" in page.inner_text("#view-quiz")
             page.reload(wait_until="networkidle")
             page.click('.tab-btn[data-tab="quiz"]')
             page.wait_for_selector("#quiz-card")
-            assert "已掌握 1 / 27" in page.inner_text("#view-quiz"), "Quiz mastery did not persist"
-            print("[e2e] PASS quiz (27 items, Day 4/5 filters) + persistence")
+            assert "已掌握 1 / 33" in page.inner_text("#view-quiz"), "Quiz mastery did not persist"
+            print("[e2e] PASS quiz (33 items, Day 4/5 & report filters) + persistence")
 
-            # Test Cross-project Global Search -> Day 4/5 + RTL deep link
+            # Test Cross-project Global Search -> Report + Study + RTL deep link
+            page.click('.tab-btn[data-tab="search"]')
+            page.fill("#global-search", "dual_5_8")
+            assert "工程签核笔记" in page.inner_text("#search-results")
+            page.locator('#search-results a[data-book="report"]').first.click()
+            page.wait_for_selector("#rep-sec0")
             page.click('.tab-btn[data-tab="search"]')
             page.fill("#global-search", "RAM32M16")
             assert "项目一" in page.inner_text("#search-results")
@@ -269,18 +335,21 @@ def run_tests() -> None:
             )
             print("[e2e] Offline cache status:", page.inner_text("#offline-status"))
 
-            # Go completely OFFLINE and verify Home, Reader, RTL, and Collab load from cache!
+            # Go completely OFFLINE and verify Home, Milestone Report, Study Reader, RTL, and Collab load from cache!
             ctx.set_offline(True)
             page.goto(base + "/", wait_until="domcontentloaded")
             page.wait_for_selector(".hero-card")
+            page.click("#open-milestone-report")
+            page.wait_for_selector("#rep-sec6")
+            page.click("#btn-back-home")
             page.click("#open-full-study")
-            page.wait_for_selector("#day03")
+            page.wait_for_selector("#day05")
             page.goto(base + "/books/tellme-rtl.html", wait_until="domcontentloaded")
             page.wait_for_selector(".doc-card")
             page.goto(base + "/books/tellme-collab.html", wait_until="domcontentloaded")
             page.wait_for_selector(".doc-card")
             ctx.set_offline(False)
-            print("[e2e] PASS true offline reload (Home + Reader + RTL + Collab)")
+            print("[e2e] PASS true offline reload (Home + Milestone Report + Study + RTL + Collab)")
             ctx.close()
 
             # ==================== 2. TABLET (768x1024) ====================
@@ -299,18 +368,18 @@ def run_tests() -> None:
             tpage.goto(base + "/", wait_until="networkidle")
             tpage.wait_for_selector(".hero-card")
             assert_no_overflow(tpage, "tablet-home")
-            tpage.screenshot(path=str(SHOT_DIR / "12_tablet_home.png"))
+            tpage.screenshot(path=str(SHOT_DIR / "rep_tablet_home.png"))
 
-            tpage.click("#open-full-study")
-            tpage.wait_for_selector("#day05")
-            assert_no_overflow(tpage, "tablet-reader")
-            tpage.locator("#d4-row-bg").scroll_into_view_if_needed()
+            tpage.click("#open-milestone-report")
+            tpage.wait_for_selector("#rep-sec6")
+            assert_no_overflow(tpage, "tablet-report")
+            tpage.locator("#rep-1-dual58").scroll_into_view_if_needed()
             tpage.wait_for_timeout(150)
-            tpage.screenshot(path=str(SHOT_DIR / "d45_tablet_day4.png"))
-            tpage.locator("#d5-col-outer").scroll_into_view_if_needed()
+            tpage.screenshot(path=str(SHOT_DIR / "rep_tablet_fig1.png"))
+            tpage.locator("#rep-3-pit8-slr").scroll_into_view_if_needed()
             tpage.wait_for_timeout(150)
-            tpage.screenshot(path=str(SHOT_DIR / "d45_tablet_day5.png"))
-            print("[e2e] PASS tablet home + Day 4 + Day 5")
+            tpage.screenshot(path=str(SHOT_DIR / "rep_tablet_slr.png"))
+            print("[e2e] PASS tablet home + milestone report")
             tctx.close()
 
             browser.close()

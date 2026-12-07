@@ -1,4 +1,4 @@
-const VERSION = "v2-4237e144";
+const VERSION = "v2-575a009e";
 const SHELL_CACHE = "fpga-shell-" + VERSION;
 const DATA_CACHE = "fpga-data-v2";
 const BOOK_CACHE = "fpga-notes-offline-v2";
@@ -17,6 +17,7 @@ const CORE_ASSETS = [
   "./books/bridge.js",
   "./data/catalog.json",
   "./data/study_all.json",
+  "./data/milestone_report.json",
   "./data/quizzes.json",
   "./data/search_index.json"
 ];

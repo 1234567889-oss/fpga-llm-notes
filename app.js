@@ -6,12 +6,14 @@
 
   let catalog = null;
   let studyData = null;
+  let reportData = null;
   let quizzes = [];
   let searchIndex = [];
   let deferredInstall = null;
 
   let curTab = "home";
   let inReader = false;
+  let curReaderKind = "study";
   let quizFilter = "all";
   let quizIdx = 0;
   let quizOrder = [];
@@ -74,7 +76,8 @@
     const left = document.getElementById("topbar-left");
     const tocBtn = document.getElementById("btn-toc");
     if (inReader) {
-      left.innerHTML = `<button class="back-btn" id="btn-back-home">‹ 项目</button><span class="brand-title">2B-4T 预备周精讲</span>`;
+      const title = curReaderKind === "report" ? "VCU118 工程签核笔记" : "2B-4T 预备周精讲";
+      left.innerHTML = `<button class="back-btn" id="btn-back-home">‹ 项目</button><span class="brand-title">${title}</span>`;
       document.getElementById("btn-back-home").onclick = () => {
         inReader = false;
         showView("home");
@@ -135,6 +138,30 @@
 
     const rtlBook = catalog.archives.find(a => a.id === "rtl");
     const collabBook = catalog.archives.find(a => a.id === "collab");
+    const mRep = catalog.milestoneReport || null;
+
+    const milestoneCardHtml = mRep ? `
+      <div class="book-card" id="milestone-card">
+        <a class="book-main" href="#report/rep-sec0" id="open-milestone-report">
+          <div class="book-icon milestone">🚀</div>
+          <div class="book-info">
+            <div class="book-title-row">
+              <div class="book-title">${escHtml(mRep.title)}</div>
+              ${mRep.badge ? `<span class="mini-tag">${escHtml(mRep.badge)}</span>` : ""}
+            </div>
+            <div class="book-meta">${escHtml(mRep.meta)}</div>
+          </div>
+          <span class="book-arrow">›</span>
+        </a>
+        ${(mRep.shortcuts && mRep.shortcuts.length) ? `
+          <div class="shortcut-row">
+            ${mRep.shortcuts.map(sc =>
+              `<a class="shortcut-chip" href="#report/${escHtml(sc.anchor)}" data-report-jump="${escHtml(sc.anchor)}">${escHtml(sc.title)}</a>`
+            ).join("")}
+          </div>
+        ` : ""}
+      </div>
+    ` : "";
 
     const renderArchiveCard = (book, isCollab) => {
       if (!book) return "";
@@ -189,6 +216,8 @@
             <button class="hero-btn ghost" id="open-quiz-shortcut">🧠 刷题复习 (${quizzes.length} 题)</button>
           </div>
         </div>
+
+        ${milestoneCardHtml}
       </section>
 
       <section class="proj-section">
@@ -207,17 +236,29 @@
         const lr = state.lastRead;
         if (!lr) return;
         if (lr.type === "study") {
-          openStudyReader(lr.anchor);
+          openReader("study", lr.anchor);
+        } else if (lr.type === "report") {
+          openReader("report", lr.anchor);
         } else if (lr.href) {
           location.href = lr.href;
         }
       };
     }
 
-    document.getElementById("open-full-study").onclick = () => openStudyReader("day00");
+    document.getElementById("open-full-study").onclick = () => openReader("study", "day00");
     document.getElementById("open-quiz-shortcut").onclick = () => showView("quiz");
+    document.getElementById("open-milestone-report")?.addEventListener("click", e => {
+      e.preventDefault();
+      openReader("report", "rep-sec0");
+    });
+    root.querySelectorAll("[data-report-jump]").forEach(a => {
+      a.onclick = e => {
+        e.preventDefault();
+        openReader("report", a.dataset.reportJump);
+      };
+    });
     root.querySelectorAll(".day-pill.done").forEach(btn => {
-      btn.onclick = () => openStudyReader(btn.dataset.day);
+      btn.onclick = () => openReader("study", btn.dataset.day);
     });
     root.querySelectorAll("[data-archive-open], [data-archive-jump]").forEach(a => {
       a.addEventListener("click", () => {
@@ -229,15 +270,19 @@
   }
 
   // ==================== View 2: Continuous Scroll Reader ====================
-  async function ensureStudyData() {
-    if (!studyData) {
-      studyData = await fetchJson("./data/study_all.json");
+  async function ensureReaderData(kind) {
+    if (kind === "report") {
+      if (!reportData) reportData = await fetchJson("./data/milestone_report.json");
+      return reportData;
     }
+    if (!studyData) studyData = await fetchJson("./data/study_all.json");
+    return studyData;
   }
 
-  async function openStudyReader(targetId) {
-    await ensureStudyData();
-    renderReader();
+  async function openReader(kind, targetId) {
+    const data = await ensureReaderData(kind);
+    curReaderKind = kind;
+    renderReader(kind, data);
     showView("reader");
     if (targetId) {
       setTimeout(() => {
@@ -245,24 +290,30 @@
         if (el) el.scrollIntoView({ behavior: "instant", block: "start" });
       }, 40);
     }
-    const ch = studyData.chapters.find(c => c.id === targetId || (c.sections || []).some(s => s.id === targetId));
+    const ch = (data.chapters || []).find(c => c.id === targetId || (c.sections || []).some(s => s.id === targetId));
+    const prefix = kind === "report" ? "工程签核笔记" : "2B-4T 精讲";
     state.lastRead = {
-      type: "study",
-      anchor: targetId || "day00",
-      label: ch ? `2B-4T 精讲 · ${ch.shortTitle}` : "2B-4T 预备周精讲"
+      type: kind,
+      anchor: targetId || (kind === "report" ? "rep-sec0" : "day00"),
+      label: ch ? `${prefix} · ${ch.shortTitle}` : prefix
     };
     saveState();
   }
 
-  function renderReader() {
-    const root = document.getElementById("view-reader");
-    if (!studyData || root.dataset.rendered === "1") return;
+  function openStudyReader(targetId) {
+    return openReader("study", targetId);
+  }
 
-    const jumpBtns = studyData.chapters.map((ch, idx) =>
+  function renderReader(kind, data) {
+    const root = document.getElementById("view-reader");
+    if (!data || root.dataset.renderedKind === kind) return;
+
+    const chapters = data.chapters || [];
+    const jumpBtns = chapters.map((ch, idx) =>
       `<button class="chapter-jump-btn ${idx === 0 ? "active" : ""}" data-jump="${escHtml(ch.id)}">${escHtml(ch.shortTitle)}</button>`
     ).join("");
 
-    const chaptersHtml = studyData.chapters.map(ch => {
+    const chaptersHtml = chapters.map(ch => {
       const secsHtml = (ch.sections || []).map(sec => `
         <div class="article-sec" id="${escHtml(sec.id)}">
           <h3>${escHtml(sec.title)}</h3>
@@ -297,19 +348,29 @@
       `;
     }).join("");
 
+    const introTitle = kind === "report"
+      ? (data.introTitle || "🚀 VCU118 阶段工程笔记")
+      : "📘 BitNet-b1.58-2B-4T 预备周精讲（连贯全文版）";
+    const introSub = kind === "report"
+      ? (data.introSub || "")
+      : "直接上下滑动一口气读完 · 所有架构图均可点击 ⛶ 放大 自由缩放 · 宽表格左侧第一列已固定可左右滑";
+
     root.innerHTML = `
       <div class="reader-intro">
-        <h1>📘 BitNet-b1.58-2B-4T 预备周精讲（连贯全文版）</h1>
-        <p>直接上下滑动一口气读完 · 所有架构图均可点击 <strong>⛶ 放大</strong> 自由缩放 · 宽表格左侧第一列已固定可左右滑</p>
+        <h1>${escHtml(introTitle)}</h1>
+        <p>${escHtml(introSub)}</p>
         <div class="chapter-jump-bar">${jumpBtns}</div>
       </div>
       ${chaptersHtml}
     `;
-    root.dataset.rendered = "1";
+    root.dataset.renderedKind = kind;
 
     // Build TOC Drawer
+    const drawerTitle = document.querySelector("#drawer .drawer-head span");
+    if (drawerTitle) drawerTitle.textContent = kind === "report" ? "📑 工程签核目录" : "📑 预备周目录";
+
     const drawerBody = document.getElementById("drawer-body");
-    drawerBody.innerHTML = studyData.chapters.map(ch => `
+    drawerBody.innerHTML = chapters.map(ch => `
       <div class="toc-day-title">${escHtml(ch.kicker)} · ${escHtml(ch.shortTitle)}</div>
       <a class="toc-link" href="#${escHtml(ch.id)}" data-toc-id="${escHtml(ch.id)}">📌 章节开头</a>
       ${(ch.sections || []).map(s =>
@@ -318,6 +379,7 @@
       ${(ch.quizzes && ch.quizzes.length) ? `<a class="toc-link" href="#${escHtml(ch.id)}-quiz" data-toc-id="${escHtml(ch.id)}-quiz">✅ 过关自检 (${ch.quizzes.length} 题)</a>` : ""}
     `).join("");
 
+    const labelPrefix = kind === "report" ? "工程签核笔记 · " : "2B-4T 精讲 · ";
     drawerBody.querySelectorAll("[data-toc-id]").forEach(a => {
       a.onclick = e => {
         e.preventDefault();
@@ -325,7 +387,7 @@
         const id = a.dataset.tocId;
         const target = document.getElementById(id);
         if (target) target.scrollIntoView({ behavior: "instant", block: "start" });
-        state.lastRead = { type: "study", anchor: id, label: "2B-4T 精讲 · " + a.textContent.trim() };
+        state.lastRead = { type: kind, anchor: id, label: labelPrefix + a.textContent.trim() };
         saveState();
       };
     });
@@ -392,6 +454,7 @@
     else if (quizFilter === "d3") list = list.filter(q => q.day === 3);
     else if (quizFilter === "d4") list = list.filter(q => q.day === 4);
     else if (quizFilter === "d5") list = list.filter(q => q.day === 5);
+    else if (quizFilter === "report") list = list.filter(q => q.group === "report");
     else if (quizFilter === "reviewer") list = list.filter(q => (q.tags || []).some(t => t.includes("审稿")));
     else if (quizFilter === "todo") list = list.filter(q => state.quizStatus[q.id] !== "done");
     return list;
@@ -421,6 +484,7 @@
       ["d3", "Day 3"],
       ["d4", "Day 4"],
       ["d5", "Day 5"],
+      ["report", "工程签核"],
       ["reviewer", "审稿人挑刺"],
       ["todo", `待复习 (${quizzes.length - doneCount})`]
     ];
@@ -445,7 +509,7 @@
           <div>
             <div class="quiz-tags">
               <span class="quiz-tag">${escHtml(item.category)}</span>
-              ${item.day ? `<span class="quiz-tag">Day ${item.day}</span>` : `<span class="quiz-tag">速记闪卡</span>`}
+              ${item.group === "report" ? `<span class="quiz-tag">12-07 签核</span>` : item.day ? `<span class="quiz-tag">Day ${item.day}</span>` : `<span class="quiz-tag">速记闪卡</span>`}
             </div>
             <p class="quiz-question">${escHtml(item.question)}</p>
             <div class="quiz-hint">${quizFlipped ? "▾ 参考答案（再次点击收起，左右滑动切题）" : "▸ 点击卡片展开参考答案（左右滑动切题）"}</div>
@@ -525,7 +589,7 @@
           <input id="global-search" class="search-input" type="search" placeholder="搜笔记 / RTL 模块名 / 信号名 / Collab（如 SubLN / PENSA / layer_engine / Task 08）">
         </div>
         <div class="filter-pills" id="search-hot">
-          ${["SubLN", "512 B", "PENSA", "tCCD_L", "RAM32M16", "XDMA", "transformer_layer_top", "Task 08"].map(k =>
+          ${["dual_5_8", "SLR", "CRC32C", "SubLN", "PENSA", "RAM32M16", "transformer_layer_top", "Task 08"].map(k =>
             `<button class="pill-btn" data-hot="${k}">${k}</button>`
           ).join("")}
         </div>
@@ -563,7 +627,7 @@
     const box = document.getElementById("search-results");
     if (!box) return;
     if (!searchQuery) {
-      box.innerHTML = `<p class="muted-note">已索引 <strong>${searchIndex.length}</strong> 条内容（涵盖项目一预备周笔记 + 项目二 40 份 RTL 与 43 份 Collab）。点击上方热词或直接输入搜索。</p>`;
+      box.innerHTML = `<p class="muted-note">已索引 <strong>${searchIndex.length}</strong> 条内容（涵盖项目一预备周笔记 + 工程签核笔记 + 项目二 40 份 RTL 与 43 份 Collab）。点击上方热词或直接输入搜索。</p>`;
       return;
     }
     const ql = searchQuery.toLowerCase();
@@ -576,6 +640,7 @@
     }
 
     const groups = [
+      ["report", "🚀 项目一 · VCU118 工程签核笔记 (12-07)"],
       ["study", "📘 项目一 · BitNet-2B-4T 预备周精讲"],
       ["rtl", "💻 项目二 · TeLLMe_ZC706 RTL 代码库"],
       ["collab", "🗂️ 项目二 · TeLLMe_V5 Collab 协作档案"]
@@ -597,9 +662,9 @@
 
     box.querySelectorAll(".search-hit").forEach(a => {
       a.onclick = e => {
-        if (a.dataset.book === "study") {
+        if (a.dataset.book === "study" || a.dataset.book === "report") {
           e.preventDefault();
-          openStudyReader(a.dataset.anchor);
+          openReader(a.dataset.book, a.dataset.anchor);
         } else {
           state.lastRead = { type: "archive", label: a.dataset.title, href: a.getAttribute("href") };
           saveState();
@@ -681,7 +746,7 @@
       }
       const urls = [
         "./", "./index.html", "./style.css", "./app.js", "./manifest.webmanifest",
-        "./data/catalog.json", "./data/study_all.json", "./data/quizzes.json", "./data/search_index.json",
+        "./data/catalog.json", "./data/study_all.json", "./data/milestone_report.json", "./data/quizzes.json", "./data/search_index.json",
         "./books/bridge.css", "./books/bridge.js", "./books/tellme-rtl.html", "./books/tellme-collab.html"
       ];
       st.textContent = "正在离线缓存全站资源…";
@@ -786,10 +851,12 @@
         fetchJson("./data/search_index.json")
       ]);
       rebuildQuizOrder(false);
-      // Handle hash direct route like #study/day01
+      // Handle hash direct route like #study/day01 or #report/rep-sec0
       const h = location.hash || "";
       if (h.startsWith("#study/")) {
-        await openStudyReader(h.slice(7));
+        await openReader("study", h.slice(7));
+      } else if (h.startsWith("#report/")) {
+        await openReader("report", h.slice(8));
       } else if (h === "#quiz") {
         showView("quiz");
       } else if (h === "#search") {
