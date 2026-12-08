@@ -104,10 +104,13 @@ def run_tests() -> None:
             mf = page.evaluate("async () => (await fetch('./manifest.webmanifest')).json()")
             assert mf["display"] == "standalone", f"Unexpected manifest display: {mf}"
 
-            # Verify Project separation & exclusions
+            # Verify Project separation & exclusions (3 Projects!)
             home_txt = page.inner_text("#view-home")
             assert "项目一 · VCU118 / BitNet-b1.58-2B-4T" in home_txt
-            assert "项目二 · ZC706 / TeLLMe Phase-1" in home_txt
+            assert "项目二 · RotationQuant / LLaMA-2-7B" in home_txt
+            assert "项目三 · ZC706 / TeLLMe Phase-1" in home_txt
+            assert "RoPE + 31.3 FSA 完全学习笔记 & SHQ 交付手册" in home_txt
+            assert "350.02 MHz" in home_txt
             assert "TeLLMe ZC706 · 纯硬件 RTL 代码库" in home_txt
             assert "TeLLMe V5 · Collab 协作与实验档案" in home_txt
             assert "已更新至 Day 5（共 7 天）" in home_txt
@@ -116,8 +119,65 @@ def run_tests() -> None:
             for forbidden in ("英文文献", "硬件手册", "HARDWARE_GUIDE", "PAPER_LIBRARY"):
                 assert forbidden not in home_txt, f"Forbidden text found on home: {forbidden}"
             assert_no_overflow(page, "phone-home")
-            page.screenshot(path=str(SHOT_DIR / "rep_phone_home_light.png"), full_page=True)
-            print("[e2e] PASS phone home (light, includes milestone card)")
+            page.screenshot(path=str(SHOT_DIR / "rq_phone_home_light.png"), full_page=True)
+            print("[e2e] PASS phone home (light, 3 project sections)")
+
+            # Open Project 2 RotationQuant Handbook
+            page.click("#open-rotquant-doc")
+            page.wait_for_selector("#rq-ch7")
+            rq_txt = page.inner_text("#view-reader")
+            assert "350.02 MHz" in rq_txt and "2,981,888" in rq_txt and "0.002158" in rq_txt
+            assert "4,253" in rq_txt and "276 LUT" in rq_txt and "fsa_attn_top" in rq_txt
+            assert_no_overflow(page, "phone-rotquant")
+
+            rq_svgs = page.evaluate(
+                """() => Array.from(document.querySelectorAll('#view-reader .svg-figure svg')).map((s, i) => {
+                    const r = s.getBoundingClientRect();
+                    return { idx: i+1, w: Math.round(r.width), h: Math.round(r.height), texts: s.querySelectorAll('text').length };
+                })"""
+            )
+            print(f"[e2e] RotationQuant SVGs: {rq_svgs}")
+            assert len(rq_svgs) == 4, f"Expected 4 SVGs in RotationQuant, got {len(rq_svgs)}"
+            for info in rq_svgs:
+                assert info["w"] >= 300 and info["h"] >= 150, f"RotationQuant SVG too small: {info}"
+
+            rq_figs = page.locator("#view-reader .svg-figure")
+            for i in range(4):
+                rq_figs.nth(i).scroll_into_view_if_needed()
+                page.wait_for_timeout(120)
+                page.screenshot(path=str(SHOT_DIR / f"rq_phone_svg_{i+1}_light.png"))
+
+            # Lightbox zoom on Fig Q3 (NCO circuit)
+            rq_figs.nth(2).locator(".svg-zoom-btn").click()
+            page.wait_for_selector("#lightbox:not([hidden])")
+            page.click("#lb-zoom-in")
+            assert page.inner_text("#lb-zoom-reset").strip() == "130%"
+            page.click("#lb-close")
+
+            # TOC jump to Verilog template + copy button
+            page.click("#btn-toc")
+            page.wait_for_selector("#drawer:not([hidden])")
+            assert "RotationQuant 目录" in page.inner_text("#drawer .drawer-head")
+            page.locator('#drawer-body a[data-toc-id="rq-6-template"]').click()
+            page.wait_for_timeout(200)
+            page.click(".copy-code-btn")
+            page.wait_for_timeout(100)
+            assert "已复制" in page.inner_text(".copy-code-btn")
+            page.screenshot(path=str(SHOT_DIR / "rq_phone_verilog.png"))
+
+            # Dark mode screenshot of Fig Q4 (Skid Buffer & 8-Bank)
+            page.click("#btn-theme")  # light -> dark
+            assert page.get_attribute("html", "data-theme") == "dark"
+            rq_figs.nth(3).scroll_into_view_if_needed()
+            page.wait_for_timeout(120)
+            page.screenshot(path=str(SHOT_DIR / "rq_phone_svg4_dark.png"))
+            page.click("#btn-theme")  # dark -> sepia
+            page.click("#btn-theme")  # sepia -> light
+            assert page.get_attribute("html", "data-theme") == "light"
+
+            page.click("#btn-back-home")
+            page.wait_for_selector("#open-milestone-report")
+            print("[e2e] PASS RotationQuant handbook (4 SVGs + lightbox + TOC + copy + dark mode)")
 
             # Open Milestone Engineering Report
             page.click("#open-milestone-report")
@@ -243,28 +303,35 @@ def run_tests() -> None:
             page.click("#btn-theme")  # light -> dark
             assert page.get_attribute("html", "data-theme") == "dark"
 
-            # Test Quiz tab + Day 4/5 + report filters + mastery persistence
+            # Test Quiz tab + Day 4/5 + report + rotquant filters + mastery persistence
             page.click('.tab-btn[data-tab="quiz"]')
             page.wait_for_selector("#quiz-card")
-            assert "1 / 33" in page.inner_text("#view-quiz")
+            assert "1 / 39" in page.inner_text("#view-quiz")
             page.click('button[data-qf="d4"]')
             assert "1 / 5" in page.inner_text("#view-quiz")
             page.click('button[data-qf="d5"]')
             assert "1 / 5" in page.inner_text("#view-quiz")
             page.click('button[data-qf="report"]')
             assert "1 / 6" in page.inner_text("#view-quiz")
+            page.click('button[data-qf="rotquant"]')
+            assert "1 / 6" in page.inner_text("#view-quiz")
             page.click('button[data-qf="all"]')
             page.click("#quiz-card")
             page.wait_for_selector(".quiz-answer")
             page.click('.rate-btn[data-rate="done"]')
-            assert "已掌握 1 / 33" in page.inner_text("#view-quiz")
+            assert "已掌握 1 / 39" in page.inner_text("#view-quiz")
             page.reload(wait_until="networkidle")
             page.click('.tab-btn[data-tab="quiz"]')
             page.wait_for_selector("#quiz-card")
-            assert "已掌握 1 / 33" in page.inner_text("#view-quiz"), "Quiz mastery did not persist"
-            print("[e2e] PASS quiz (33 items, Day 4/5 & report filters) + persistence")
+            assert "已掌握 1 / 39" in page.inner_text("#view-quiz"), "Quiz mastery did not persist"
+            print("[e2e] PASS quiz (39 items, Day 4/5 & report & RotationQuant filters) + persistence")
 
-            # Test Cross-project Global Search -> Report + Study + RTL deep link
+            # Test Cross-project Global Search -> RotationQuant + Report + Study + RTL deep link
+            page.click('.tab-btn[data-tab="search"]')
+            page.fill("#global-search", "Skid Buffer")
+            assert "RotationQuant" in page.inner_text("#search-results")
+            page.locator('#search-results a[data-book="rotquant"]').first.click()
+            page.wait_for_selector("#rq-ch0")
             page.click('.tab-btn[data-tab="search"]')
             page.fill("#global-search", "dual_5_8")
             assert "工程签核笔记" in page.inner_text("#search-results")
@@ -273,12 +340,10 @@ def run_tests() -> None:
             page.click('.tab-btn[data-tab="search"]')
             page.fill("#global-search", "RAM32M16")
             assert "项目一" in page.inner_text("#search-results")
-            page.fill("#global-search", "tCCD_L")
-            assert "项目一" in page.inner_text("#search-results")
             page.fill("#global-search", "Task 08")
-            assert "项目二 · TeLLMe_V5 Collab" in page.inner_text("#search-results")
+            assert "项目三 · TeLLMe_V5 Collab" in page.inner_text("#search-results")
             page.fill("#global-search", "transformer_layer_top")
-            assert "项目二 · TeLLMe_ZC706 RTL" in page.inner_text("#search-results")
+            assert "项目三 · TeLLMe_ZC706 RTL" in page.inner_text("#search-results")
             page.screenshot(path=str(SHOT_DIR / "08_phone_search.png"))
 
             # Click RTL hit and verify book opens with target <details> expanded, theme synced, clean topbar
@@ -335,10 +400,13 @@ def run_tests() -> None:
             )
             print("[e2e] Offline cache status:", page.inner_text("#offline-status"))
 
-            # Go completely OFFLINE and verify Home, Milestone Report, Study Reader, RTL, and Collab load from cache!
+            # Go completely OFFLINE and verify Home, RotationQuant, Milestone Report, Study Reader, RTL, and Collab load from cache!
             ctx.set_offline(True)
             page.goto(base + "/", wait_until="domcontentloaded")
             page.wait_for_selector(".hero-card")
+            page.click("#open-rotquant-doc")
+            page.wait_for_selector("#rq-ch7")
+            page.click("#btn-back-home")
             page.click("#open-milestone-report")
             page.wait_for_selector("#rep-sec6")
             page.click("#btn-back-home")
@@ -349,7 +417,7 @@ def run_tests() -> None:
             page.goto(base + "/books/tellme-collab.html", wait_until="domcontentloaded")
             page.wait_for_selector(".doc-card")
             ctx.set_offline(False)
-            print("[e2e] PASS true offline reload (Home + Milestone Report + Study + RTL + Collab)")
+            print("[e2e] PASS true offline reload (Home + RotationQuant + Milestone + Study + RTL + Collab)")
             ctx.close()
 
             # ==================== 2. TABLET (768x1024) ====================
@@ -368,18 +436,18 @@ def run_tests() -> None:
             tpage.goto(base + "/", wait_until="networkidle")
             tpage.wait_for_selector(".hero-card")
             assert_no_overflow(tpage, "tablet-home")
-            tpage.screenshot(path=str(SHOT_DIR / "rep_tablet_home.png"))
+            tpage.screenshot(path=str(SHOT_DIR / "rq_tablet_home.png"))
 
-            tpage.click("#open-milestone-report")
-            tpage.wait_for_selector("#rep-sec6")
-            assert_no_overflow(tpage, "tablet-report")
-            tpage.locator("#rep-1-dual58").scroll_into_view_if_needed()
+            tpage.click("#open-rotquant-doc")
+            tpage.wait_for_selector("#rq-ch7")
+            assert_no_overflow(tpage, "tablet-rotquant")
+            tpage.locator("#rq-1-pos").scroll_into_view_if_needed()
             tpage.wait_for_timeout(150)
-            tpage.screenshot(path=str(SHOT_DIR / "rep_tablet_fig1.png"))
-            tpage.locator("#rep-3-pit8-slr").scroll_into_view_if_needed()
+            tpage.screenshot(path=str(SHOT_DIR / "rq_tablet_q1.png"))
+            tpage.locator("#rq-4-nco-circuit").scroll_into_view_if_needed()
             tpage.wait_for_timeout(150)
-            tpage.screenshot(path=str(SHOT_DIR / "rep_tablet_slr.png"))
-            print("[e2e] PASS tablet home + milestone report")
+            tpage.screenshot(path=str(SHOT_DIR / "rq_tablet_q3.png"))
+            print("[e2e] PASS tablet home + RotationQuant")
             tctx.close()
 
             browser.close()

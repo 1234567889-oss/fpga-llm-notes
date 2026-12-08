@@ -224,6 +224,31 @@ def build() -> None:
             q_copy["group"] = "report"
             all_quizzes.append(q_copy)
 
+    # 1c. Load Project 2 RotationQuant Handbook (RoPE + 31.3 FSA + SHQ Delivery)
+    rq_path = REPORTS_DIR / "rotationquant_2026_12_08.json"
+    rq_data = json.loads(rq_path.read_text(encoding="utf-8"))
+    rq_sections_count = 0
+    rq_shortcuts: list[dict] = []
+    for ch in rq_data.get("chapters", []):
+        rq_shortcuts.append({"title": ch["shortTitle"], "anchor": ch["id"]})
+        for sec in ch.get("sections", []):
+            plain = strip_html(sec.get("html", ""))
+            search_index.append(
+                {
+                    "book": "rotquant",
+                    "anchor": sec["id"],
+                    "href": f"#rotquant/{sec['id']}",
+                    "title": f"{ch['shortTitle']} · {sec['title']}",
+                    "text": plain[:2400],
+                }
+            )
+            rq_sections_count += 1
+        for q in ch.get("quizzes", []):
+            q_copy = dict(q)
+            q_copy["day"] = 0
+            q_copy["group"] = "rotquant"
+            all_quizzes.append(q_copy)
+
     # 2. Build integrated Project 2 RTL & Collab HTML books
     rtl_src = resolve_source(RTL_CANDIDATES, "TeLLMe ZC706 RTL")
     collab_src = resolve_source(COLLAB_CANDIDATES, "TeLLMe V5 Collab")
@@ -267,14 +292,16 @@ def build() -> None:
         collab_ids,
     )
 
-    # 3. Emit study_all.json, milestone_report.json, quizzes.json, search_index.json
+    # 3. Emit study_all.json, milestone_report.json, rotationquant.json, quizzes.json, search_index.json
     study_all_path = DATA_DIR / "study_all.json"
     milestone_out_path = DATA_DIR / "milestone_report.json"
+    rq_out_path = DATA_DIR / "rotationquant.json"
     quizzes_path = DATA_DIR / "quizzes.json"
     search_path = DATA_DIR / "search_index.json"
 
     study_all_path.write_text(json.dumps({"chapters": chapters}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     milestone_out_path.write_text(json.dumps(report_data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    rq_out_path.write_text(json.dumps(rq_data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     quizzes_path.write_text(json.dumps(all_quizzes, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     search_path.write_text(json.dumps(search_index, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
@@ -315,6 +342,7 @@ def build() -> None:
         BOOKS_DIR / "bridge.js",
         study_all_path,
         milestone_out_path,
+        rq_out_path,
         quizzes_path,
         search_path,
         rtl_out,
@@ -340,6 +368,14 @@ def build() -> None:
             "meta": "2026-12-02 → 12-07 · dual_5_8 纯整数路线 · 五臂实采/仿真数据 · 8 大踩坑实录 · 三 SLR 硬分区签核 · 3 张高清矢量图",
             "updatedAt": report_data.get("updatedAt", "2026-12-07"),
             "shortcuts": report_shortcuts,
+        },
+        "rotationQuant": {
+            "id": rq_data["id"],
+            "title": "RoPE + 31.3 FSA 完全学习笔记 & SHQ 交付手册",
+            "badge": "350.02 MHz · 0 BRAM · 12-08",
+            "meta": "ROPE-006 终版 · 9 大速查 · 11 个位宽推导 · 天平守恒数学 · 32b NCO/半波表 · 6 步 RTL & 8-Bank 缓存 · SHQ 对接模板 · 4 张矢量图",
+            "updatedAt": rq_data.get("updatedAt", "2026-12-08"),
+            "shortcuts": rq_shortcuts,
         },
         "archives": [
             {
@@ -379,8 +415,8 @@ def build() -> None:
     print(f"[build] cacheVersion = {cache_version}")
     print(f"[build] chapters     = {len(chapters)} (done days: {sorted(done_day_map.keys())})")
     print(f"[build] quizzes      = {len(all_quizzes)}")
-    study_cnt = len(search_index) - len(rtl_cards) - len(collab_cards) - report_sections_count
-    print(f"[build] search items = {len(search_index)} (study={study_cnt}, report={report_sections_count}, rtl={len(rtl_cards)}, collab={len(collab_cards)})")
+    study_cnt = len(search_index) - len(rtl_cards) - len(collab_cards) - report_sections_count - rq_sections_count
+    print(f"[build] search items = {len(search_index)} (study={study_cnt}, report={report_sections_count}, rotquant={rq_sections_count}, rtl={len(rtl_cards)}, collab={len(collab_cards)})")
     print(f"[build] total size   = {total_bytes / (1024*1024):.2f} MB")
     print(f"[build] rtl shortcuts    = {len(rtl_shortcuts)}")
     print(f"[build] collab shortcuts = {len(collab_shortcuts)}")

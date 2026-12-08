@@ -1,7 +1,7 @@
 {
-  "cacheVersion": "v2-575a009e",
-  "builtAt": "2026-12-07 12:56",
-  "totalBytes": 2999164,
+  "cacheVersion": "v2-ed81167d",
+  "builtAt": "2026-12-08 20:32",
+  "totalBytes": 3119886,
   "days": [
     {
       "id": "day01",
@@ -87,6 +87,47 @@
       {
         "title": "6 发文路线图",
         "anchor": "rep-sec6"
+      }
+    ]
+  },
+  "rotationQuant": {
+    "id": "rotationquant_2026_12_08",
+    "title": "RoPE + 31.3 FSA 完全学习笔记 & SHQ 交付手册",
+    "badge": "350.02 MHz · 0 BRAM · 12-08",
+    "meta": "ROPE-006 终版 · 9 大速查 · 11 个位宽推导 · 天平守恒数学 · 32b NCO/半波表 · 6 步 RTL & 8-Bank 缓存 · SHQ 对接模板 · 4 张矢量图",
+    "updatedAt": "2026-12-08",
+    "shortcuts": [
+      {
+        "title": "零 9大速查",
+        "anchor": "rq-ch0"
+      },
+      {
+        "title": "一 全景与切分",
+        "anchor": "rq-ch1"
+      },
+      {
+        "title": "二 位宽宝典",
+        "anchor": "rq-ch2"
+      },
+      {
+        "title": "三 天平数学",
+        "anchor": "rq-ch3"
+      },
+      {
+        "title": "四 NCO与sin表",
+        "anchor": "rq-ch4"
+      },
+      {
+        "title": "五 6步RTL精讲",
+        "anchor": "rq-ch5"
+      },
+      {
+        "title": "六 SHQ交付",
+        "anchor": "rq-ch6"
+      },
+      {
+        "title": "七 答辩话术",
+        "anchor": "rq-ch7"
       }
     ]
   },
