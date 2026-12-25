@@ -1,7 +1,7 @@
 {
-  "cacheVersion": "v2-ed81167d",
-  "builtAt": "2026-12-08 20:32",
-  "totalBytes": 3119886,
+  "cacheVersion": "v2-32c83678",
+  "builtAt": "2026-12-25 21:05",
+  "totalBytes": 3381254,
   "days": [
     {
       "id": "day01",
@@ -53,6 +53,51 @@
       "title": "TVLSI 论文叙事与 Week-1 上板清点"
     }
   ],
+  "uniLog": {
+    "id": "unilog-bf16-2026-12-25",
+    "title": "UniLog-BF16 完全学习笔记（从零入门 → 8合1 RTL → V3.6）",
+    "badge": "0 DSP · 341 MHz · V3.6 进行中",
+    "meta": "9 大连贯章节 · 10 问速查 · BF16 零 LZC 对数核 · φ(w) 与 Qwen3.5 GDN 衰减门 · 1 KB 八分圆 Log-RoPE · 6-bit 位真 MXFP4 · Unit A–H RTL 精讲 · V1→V3.6 红蓝对抗复盘 · 6 张高清矢量图 · 12 道自检题",
+    "updatedAt": "2026-12-25",
+    "shortcuts": [
+      {
+        "title": "零 · 3分钟总复习",
+        "anchor": "ul-ch0"
+      },
+      {
+        "title": "一 · 课题全景与非线性墙",
+        "anchor": "ul-ch1"
+      },
+      {
+        "title": "二 · BF16解剖与对数核",
+        "anchor": "ul-ch2"
+      },
+      {
+        "title": "三 · φ(w)与GDN衰减门",
+        "anchor": "ul-ch3"
+      },
+      {
+        "title": "四 · Log-RoPE与位真MXFP4",
+        "anchor": "ul-ch4"
+      },
+      {
+        "title": "五 · 硬件架构与RTL精讲",
+        "anchor": "ul-ch5"
+      },
+      {
+        "title": "六 · PPA对决与双模型实测",
+        "anchor": "ul-ch6"
+      },
+      {
+        "title": "七 · 查新地图与论文定位",
+        "anchor": "ul-ch7"
+      },
+      {
+        "title": "八 · V1→V3.6踩坑与进展",
+        "anchor": "ul-ch8"
+      }
+    ]
+  },
   "milestoneReport": {
     "id": "milestone_2026_12_07",
     "title": "阶段工程笔记 · 算法立项 → 300 MHz 物理签核",

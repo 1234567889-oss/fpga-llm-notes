@@ -327,7 +327,36 @@ body {
   white-space: nowrap;
 }
 .proj-badge.active { background: var(--green-soft); color: var(--green); border: 1px solid var(--green-bd); }
+.proj-badge.wip { background: var(--amber-soft); color: var(--amber); border: 1px solid var(--amber-bd); }
 .proj-badge.archive { background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); }
+
+/* Featured Hero Card for UniLog-BF16 Mainline */
+.hero-card.unilog {
+  background: linear-gradient(135deg, #0b3b36 0%, #0f5650 55%, #166a75 100%);
+  box-shadow: 0 8px 22px rgba(11, 59, 54, 0.24);
+}
+.hero-card.unilog .hero-kicker { color: #7ef2d4; }
+.hero-card.unilog .hero-sub { color: #d1f4ec; }
+.hero-card.unilog .hero-btn { color: #0b3b36; }
+.hero-card.unilog .hero-btn.ghost { color: #ffffff; }
+.unilog-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0 14px;
+}
+.unilog-chip {
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  border: 1px solid rgba(126, 242, 212, 0.42);
+  background: rgba(126, 242, 212, 0.14);
+  color: #ffffff;
+  text-decoration: none;
+  cursor: pointer;
+}
+.unilog-chip:active { background: rgba(126, 242, 212, 0.3); }
 
 /* Featured Hero Card for Project 1 */
 .hero-card {
@@ -473,10 +502,19 @@ body {
   background: var(--purple-soft);
   border-color: var(--purple-bd);
 }
+.book-icon.unilog {
+  background: var(--green-soft);
+  border-color: var(--green-bd);
+}
 .mini-tag.purple {
   background: var(--purple-soft);
   color: var(--purple);
   border-color: var(--purple-bd);
+}
+.mini-tag.amber {
+  background: var(--amber-soft);
+  color: var(--amber);
+  border-color: var(--amber-bd);
 }
 .book-title-row {
   display: flex;

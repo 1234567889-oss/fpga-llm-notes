@@ -33,10 +33,12 @@ SW_PATH = ROOT / "sw.js"
 RTL_CANDIDATES = [
     Path(r"C:\Users\FANG-SHUN\Documents\xwechat_files\wxid_49b6ft7ct3mf22_739b\msg\file\2026-11\TeLLMe_ZC706_RTL_手机平板代码阅读版.html"),
     Path(r"C:\Users\FANG-SHUN\.gemini\antigravity\scratch\TeLLMe_RTL_Mobile\TeLLMe_ZC706_RTL_手机平板代码阅读版.html"),
+    BOOKS_DIR / "tellme-rtl.html",
 ]
 COLLAB_CANDIDATES = [
     Path(r"C:\Users\FANG-SHUN\Documents\xwechat_files\wxid_49b6ft7ct3mf22_739b\msg\file\2026-11\TeLLMe_Collab_手机平板阅读版.html"),
     Path(r"C:\Users\FANG-SHUN\.gemini\antigravity\scratch\TeLLMe_Collab_Mobile\TeLLMe_Collab_手机平板阅读版.html"),
+    BOOKS_DIR / "tellme-collab.html",
 ]
 
 # Planned Day 1-7 curriculum metadata (Day 0 is the opening overview inside study_all.json)
@@ -249,6 +251,31 @@ def build() -> None:
             q_copy["group"] = "rotquant"
             all_quizzes.append(q_copy)
 
+    # 1d. Load Current Mainline UniLog-BF16 Complete From-Zero Handbook
+    ul_path = REPORTS_DIR / "unilog_bf16_2026_12_25.json"
+    ul_data = json.loads(ul_path.read_text(encoding="utf-8"))
+    ul_sections_count = 0
+    ul_shortcuts: list[dict] = []
+    for ch in ul_data.get("chapters", []):
+        ul_shortcuts.append({"title": ch["shortTitle"], "anchor": ch["id"]})
+        for sec in ch.get("sections", []):
+            plain = strip_html(sec.get("html", ""))
+            search_index.append(
+                {
+                    "book": "unilog",
+                    "anchor": sec["id"],
+                    "href": f"#unilog/{sec['id']}",
+                    "title": f"{ch['shortTitle']} · {sec['title']}",
+                    "text": plain[:2400],
+                }
+            )
+            ul_sections_count += 1
+        for q in ch.get("quizzes", []):
+            q_copy = dict(q)
+            q_copy["day"] = 0
+            q_copy["group"] = "unilog"
+            all_quizzes.append(q_copy)
+
     # 2. Build integrated Project 2 RTL & Collab HTML books
     rtl_src = resolve_source(RTL_CANDIDATES, "TeLLMe ZC706 RTL")
     collab_src = resolve_source(COLLAB_CANDIDATES, "TeLLMe V5 Collab")
@@ -292,16 +319,18 @@ def build() -> None:
         collab_ids,
     )
 
-    # 3. Emit study_all.json, milestone_report.json, rotationquant.json, quizzes.json, search_index.json
+    # 3. Emit study_all.json, milestone_report.json, rotationquant.json, unilog_bf16.json, quizzes.json, search_index.json
     study_all_path = DATA_DIR / "study_all.json"
     milestone_out_path = DATA_DIR / "milestone_report.json"
     rq_out_path = DATA_DIR / "rotationquant.json"
+    ul_out_path = DATA_DIR / "unilog_bf16.json"
     quizzes_path = DATA_DIR / "quizzes.json"
     search_path = DATA_DIR / "search_index.json"
 
     study_all_path.write_text(json.dumps({"chapters": chapters}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     milestone_out_path.write_text(json.dumps(report_data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     rq_out_path.write_text(json.dumps(rq_data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    ul_out_path.write_text(json.dumps(ul_data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     quizzes_path.write_text(json.dumps(all_quizzes, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     search_path.write_text(json.dumps(search_index, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
@@ -343,6 +372,7 @@ def build() -> None:
         study_all_path,
         milestone_out_path,
         rq_out_path,
+        ul_out_path,
         quizzes_path,
         search_path,
         rtl_out,
@@ -361,6 +391,14 @@ def build() -> None:
         "builtAt": built_at,
         "totalBytes": total_bytes,
         "days": days_meta,
+        "uniLog": {
+            "id": ul_data["id"],
+            "title": "UniLog-BF16 完全学习笔记（从零入门 → 8合1 RTL → V3.6）",
+            "badge": "0 DSP · 341 MHz · V3.6 进行中",
+            "meta": "9 大连贯章节 · 10 问速查 · BF16 零 LZC 对数核 · φ(w) 与 Qwen3.5 GDN 衰减门 · 1 KB 八分圆 Log-RoPE · 6-bit 位真 MXFP4 · Unit A–H RTL 精讲 · V1→V3.6 红蓝对抗复盘 · 6 张高清矢量图 · 12 道自检题",
+            "updatedAt": ul_data.get("updatedAt", "2026-12-25"),
+            "shortcuts": ul_shortcuts,
+        },
         "milestoneReport": {
             "id": report_data["id"],
             "title": "阶段工程笔记 · 算法立项 → 300 MHz 物理签核",
@@ -415,8 +453,8 @@ def build() -> None:
     print(f"[build] cacheVersion = {cache_version}")
     print(f"[build] chapters     = {len(chapters)} (done days: {sorted(done_day_map.keys())})")
     print(f"[build] quizzes      = {len(all_quizzes)}")
-    study_cnt = len(search_index) - len(rtl_cards) - len(collab_cards) - report_sections_count - rq_sections_count
-    print(f"[build] search items = {len(search_index)} (study={study_cnt}, report={report_sections_count}, rotquant={rq_sections_count}, rtl={len(rtl_cards)}, collab={len(collab_cards)})")
+    study_cnt = len(search_index) - len(rtl_cards) - len(collab_cards) - report_sections_count - rq_sections_count - ul_sections_count
+    print(f"[build] search items = {len(search_index)} (study={study_cnt}, report={report_sections_count}, rotquant={rq_sections_count}, unilog={ul_sections_count}, rtl={len(rtl_cards)}, collab={len(collab_cards)})")
     print(f"[build] total size   = {total_bytes / (1024*1024):.2f} MB")
     print(f"[build] rtl shortcuts    = {len(rtl_shortcuts)}")
     print(f"[build] collab shortcuts = {len(collab_shortcuts)}")

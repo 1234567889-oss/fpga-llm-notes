@@ -8,6 +8,7 @@
   let studyData = null;
   let reportData = null;
   let rotQuantData = null;
+  let uniLogData = null;
   let quizzes = [];
   let searchIndex = [];
   let deferredInstall = null;
@@ -77,11 +78,13 @@
     const left = document.getElementById("topbar-left");
     const tocBtn = document.getElementById("btn-toc");
     if (inReader) {
-      const title = curReaderKind === "report"
-        ? "VCU118 工程签核笔记"
-        : curReaderKind === "rotquant"
-          ? "RotationQuant · RoPE+FSA"
-          : "2B-4T 预备周精讲";
+      const title = curReaderKind === "unilog"
+        ? "UniLog-BF16 · 零乘法引擎"
+        : curReaderKind === "report"
+          ? "VCU118 工程签核笔记"
+          : curReaderKind === "rotquant"
+            ? "RotationQuant · RoPE+FSA"
+            : "2B-4T 预备周精讲";
       left.innerHTML = `<button class="back-btn" id="btn-back-home">‹ 项目</button><span class="brand-title">${title}</span>`;
       document.getElementById("btn-back-home").onclick = () => {
         inReader = false;
@@ -143,8 +146,39 @@
 
     const rtlBook = catalog.archives.find(a => a.id === "rtl");
     const collabBook = catalog.archives.find(a => a.id === "collab");
+    const ulDoc = catalog.uniLog || null;
     const mRep = catalog.milestoneReport || null;
     const rqDoc = catalog.rotationQuant || null;
+    const ulQuizCnt = quizzes.filter(q => q.group === "unilog").length;
+
+    const uniLogSectionHtml = ulDoc ? `
+      <section class="proj-section">
+        <div class="proj-head">
+          <h2 class="proj-title">⚡ 当前主线 · UniLog-BF16（研一独立一作）</h2>
+          <span class="proj-badge wip">V3.6 进行中 · TVLSI</span>
+        </div>
+        <div class="hero-card unilog" id="unilog-card">
+          <div class="hero-top">
+            <div>
+              <div class="hero-kicker">IEEE TVLSI · 8 合 1 零乘法 BF16 对数向量引擎 · 0 DSP · 341 MHz</div>
+              <h3 class="hero-title">${escHtml(ulDoc.title)}</h3>
+              <p class="hero-sub">${escHtml(ulDoc.meta)}</p>
+            </div>
+          </div>
+          ${(ulDoc.shortcuts && ulDoc.shortcuts.length) ? `
+            <div class="unilog-chip-row">
+              ${ulDoc.shortcuts.map(sc =>
+                `<a class="unilog-chip" href="#unilog/${escHtml(sc.anchor)}" data-unilog-jump="${escHtml(sc.anchor)}">${escHtml(sc.title)}</a>`
+              ).join("")}
+            </div>
+          ` : ""}
+          <div class="hero-cta-row">
+            <button class="hero-btn" id="open-unilog-doc">⚡ 从零全文精读</button>
+            <button class="hero-btn ghost" id="open-unilog-quiz">🧠 UniLog 刷题 (${ulQuizCnt} 题)</button>
+          </div>
+        </div>
+      </section>
+    ` : "";
 
     const milestoneCardHtml = mRep ? `
       <div class="book-card" id="milestone-card">
@@ -221,6 +255,8 @@
     root.innerHTML = `
       ${resumeHtml}
 
+      ${uniLogSectionHtml}
+
       <section class="proj-section">
         <div class="proj-head">
           <h2 class="proj-title">📁 项目一 · VCU118 / BitNet-b1.58-2B-4T</h2>
@@ -272,7 +308,9 @@
       rb.onclick = () => {
         const lr = state.lastRead;
         if (!lr) return;
-        if (lr.type === "study") {
+        if (lr.type === "unilog") {
+          openReader("unilog", lr.anchor);
+        } else if (lr.type === "study") {
           openReader("study", lr.anchor);
         } else if (lr.type === "report") {
           openReader("report", lr.anchor);
@@ -284,6 +322,18 @@
       };
     }
 
+    document.getElementById("open-unilog-doc")?.addEventListener("click", () => openReader("unilog", "ul-ch0"));
+    document.getElementById("open-unilog-quiz")?.addEventListener("click", () => {
+      quizFilter = "unilog";
+      rebuildQuizOrder(false);
+      showView("quiz");
+    });
+    root.querySelectorAll("[data-unilog-jump]").forEach(a => {
+      a.onclick = e => {
+        e.preventDefault();
+        openReader("unilog", a.dataset.unilogJump);
+      };
+    });
     document.getElementById("open-full-study").onclick = () => openReader("study", "day00");
     document.getElementById("open-quiz-shortcut").onclick = () => showView("quiz");
     document.getElementById("open-milestone-report")?.addEventListener("click", e => {
@@ -320,6 +370,10 @@
 
   // ==================== View 2: Continuous Scroll Reader ====================
   async function ensureReaderData(kind) {
+    if (kind === "unilog") {
+      if (!uniLogData) uniLogData = await fetchJson("./data/unilog_bf16.json");
+      return uniLogData;
+    }
     if (kind === "report") {
       if (!reportData) reportData = await fetchJson("./data/milestone_report.json");
       return reportData;
@@ -344,8 +398,8 @@
       }, 40);
     }
     const ch = (data.chapters || []).find(c => c.id === targetId || (c.sections || []).some(s => s.id === targetId));
-    const prefix = kind === "report" ? "工程签核笔记" : kind === "rotquant" ? "RotationQuant" : "2B-4T 精讲";
-    const defAnchor = kind === "report" ? "rep-sec0" : kind === "rotquant" ? "rq-ch0" : "day00";
+    const prefix = kind === "unilog" ? "UniLog-BF16" : kind === "report" ? "工程签核笔记" : kind === "rotquant" ? "RotationQuant" : "2B-4T 精讲";
+    const defAnchor = kind === "unilog" ? "ul-ch0" : kind === "report" ? "rep-sec0" : kind === "rotquant" ? "rq-ch0" : "day00";
     state.lastRead = {
       type: kind,
       anchor: targetId || defAnchor,
@@ -402,10 +456,10 @@
       `;
     }).join("");
 
-    const introTitle = (kind === "report" || kind === "rotquant")
+    const introTitle = (kind === "unilog" || kind === "report" || kind === "rotquant")
       ? (data.introTitle || "📘 学习笔记")
       : "📘 BitNet-b1.58-2B-4T 预备周精讲（连贯全文版）";
-    const introSub = (kind === "report" || kind === "rotquant")
+    const introSub = (kind === "unilog" || kind === "report" || kind === "rotquant")
       ? (data.introSub || "")
       : "直接上下滑动一口气读完 · 所有架构图均可点击 ⛶ 放大 自由缩放 · 宽表格左侧第一列已固定可左右滑";
 
@@ -422,11 +476,13 @@
     // Build TOC Drawer
     const drawerTitle = document.querySelector("#drawer .drawer-head span");
     if (drawerTitle) {
-      drawerTitle.textContent = kind === "report"
-        ? "📑 工程签核目录"
-        : kind === "rotquant"
-          ? "📑 RotationQuant 目录"
-          : "📑 预备周目录";
+      drawerTitle.textContent = kind === "unilog"
+        ? "📑 UniLog-BF16 目录"
+        : kind === "report"
+          ? "📑 工程签核目录"
+          : kind === "rotquant"
+            ? "📑 RotationQuant 目录"
+            : "📑 预备周目录";
     }
 
     const drawerBody = document.getElementById("drawer-body");
@@ -439,7 +495,7 @@
       ${(ch.quizzes && ch.quizzes.length) ? `<a class="toc-link" href="#${escHtml(ch.id)}-quiz" data-toc-id="${escHtml(ch.id)}-quiz">✅ 过关自检 (${ch.quizzes.length} 题)</a>` : ""}
     `).join("");
 
-    const labelPrefix = kind === "report" ? "工程签核笔记 · " : kind === "rotquant" ? "RotationQuant · " : "2B-4T 精讲 · ";
+    const labelPrefix = kind === "unilog" ? "UniLog-BF16 · " : kind === "report" ? "工程签核笔记 · " : kind === "rotquant" ? "RotationQuant · " : "2B-4T 精讲 · ";
     drawerBody.querySelectorAll("[data-toc-id]").forEach(a => {
       a.onclick = e => {
         e.preventDefault();
@@ -530,7 +586,8 @@
   // ==================== View 3: Flashcards / Quiz ====================
   function filteredQuizzes() {
     let list = quizzes.slice();
-    if (quizFilter === "d1") list = list.filter(q => q.day === 1);
+    if (quizFilter === "unilog") list = list.filter(q => q.group === "unilog");
+    else if (quizFilter === "d1") list = list.filter(q => q.day === 1);
     else if (quizFilter === "d2") list = list.filter(q => q.day === 2);
     else if (quizFilter === "d3") list = list.filter(q => q.day === 3);
     else if (quizFilter === "d4") list = list.filter(q => q.day === 4);
@@ -561,6 +618,7 @@
 
     const filters = [
       ["all", `全部 (${quizzes.length})`],
+      ["unilog", "UniLog-BF16"],
       ["d1", "Day 1"],
       ["d2", "Day 2"],
       ["d3", "Day 3"],
@@ -592,7 +650,7 @@
           <div>
             <div class="quiz-tags">
               <span class="quiz-tag">${escHtml(item.category)}</span>
-              ${item.group === "report" ? `<span class="quiz-tag">12-07 签核</span>` : item.group === "rotquant" ? `<span class="quiz-tag">RotationQuant</span>` : item.day ? `<span class="quiz-tag">Day ${item.day}</span>` : `<span class="quiz-tag">速记闪卡</span>`}
+              ${item.group === "unilog" ? `<span class="quiz-tag">UniLog-BF16</span>` : item.group === "report" ? `<span class="quiz-tag">12-07 签核</span>` : item.group === "rotquant" ? `<span class="quiz-tag">RotationQuant</span>` : item.day ? `<span class="quiz-tag">Day ${item.day}</span>` : `<span class="quiz-tag">速记闪卡</span>`}
             </div>
             <p class="quiz-question">${escHtml(item.question)}</p>
             <div class="quiz-hint">${quizFlipped ? "▾ 参考答案（再次点击收起，左右滑动切题）" : "▸ 点击卡片展开参考答案（左右滑动切题）"}</div>
@@ -669,10 +727,10 @@
       root.innerHTML = `
         <div class="section-top"><h2>🔍 跨项目全库搜索</h2></div>
         <div class="search-box-wrap">
-          <input id="global-search" class="search-input" type="search" placeholder="搜笔记 / RTL 模块名 / 信号名 / Collab（如 SubLN / PENSA / layer_engine / Task 08）">
+          <input id="global-search" class="search-input" type="search" placeholder="搜笔记 / RTL 模块名 / 信号名 / Collab（如 UniLog / MXFP4 / GDN / φ(w) / NCO / Task 08）">
         </div>
         <div class="filter-pills" id="search-hot">
-          ${["dual_5_8", "SLR", "NCO", "Q2.6", "Skid Buffer", "SubLN", "RAM32M16", "Task 08"].map(k =>
+          ${["UniLog-BF16", "φ(w)", "MXFP4", "GDN", "Idle-Hold", "V3.6", "dual_5_8", "NCO", "Task 08"].map(k =>
             `<button class="pill-btn" data-hot="${k}">${k}</button>`
           ).join("")}
         </div>
@@ -710,7 +768,7 @@
     const box = document.getElementById("search-results");
     if (!box) return;
     if (!searchQuery) {
-      box.innerHTML = `<p class="muted-note">已索引 <strong>${searchIndex.length}</strong> 条内容（涵盖项目一 BitNet-2B-4T + 项目二 RotationQuant + 项目三 40 份 RTL 与 43 份 Collab）。点击上方热词或直接输入搜索。</p>`;
+      box.innerHTML = `<p class="muted-note">已索引 <strong>${searchIndex.length}</strong> 条内容（涵盖当前主线 UniLog-BF16 + BitNet-2B-4T + RotationQuant + 40 份 RTL 与 43 份 Collab）。点击上方热词或直接输入搜索。</p>`;
       return;
     }
     const ql = searchQuery.toLowerCase();
@@ -723,6 +781,7 @@
     }
 
     const groups = [
+      ["unilog", "⚡ 当前主线 · UniLog-BF16 (IEEE TVLSI)"],
       ["rotquant", "🔄 项目二 · RotationQuant (RoPE + 31.3 FSA)"],
       ["report", "🚀 项目一 · VCU118 工程签核笔记 (12-07)"],
       ["study", "📘 项目一 · BitNet-2B-4T 预备周精讲"],
@@ -746,7 +805,7 @@
 
     box.querySelectorAll(".search-hit").forEach(a => {
       a.onclick = e => {
-        if (a.dataset.book === "study" || a.dataset.book === "report" || a.dataset.book === "rotquant") {
+        if (a.dataset.book === "unilog" || a.dataset.book === "study" || a.dataset.book === "report" || a.dataset.book === "rotquant") {
           e.preventDefault();
           openReader(a.dataset.book, a.dataset.anchor);
         } else {
@@ -830,7 +889,7 @@
       }
       const urls = [
         "./", "./index.html", "./style.css", "./app.js", "./manifest.webmanifest",
-        "./data/catalog.json", "./data/study_all.json", "./data/milestone_report.json", "./data/rotationquant.json", "./data/quizzes.json", "./data/search_index.json",
+        "./data/catalog.json", "./data/unilog_bf16.json", "./data/study_all.json", "./data/milestone_report.json", "./data/rotationquant.json", "./data/quizzes.json", "./data/search_index.json",
         "./books/bridge.css", "./books/bridge.js", "./books/tellme-rtl.html", "./books/tellme-collab.html"
       ];
       st.textContent = "正在离线缓存全站资源…";
@@ -935,9 +994,11 @@
         fetchJson("./data/search_index.json")
       ]);
       rebuildQuizOrder(false);
-      // Handle hash direct route like #study/day01, #report/rep-sec0, #rotquant/rq-ch0
+      // Handle hash direct route like #unilog/ul-ch0, #study/day01, #report/rep-sec0, #rotquant/rq-ch0
       const h = location.hash || "";
-      if (h.startsWith("#study/")) {
+      if (h.startsWith("#unilog/")) {
+        await openReader("unilog", h.slice(8));
+      } else if (h.startsWith("#study/")) {
         await openReader("study", h.slice(7));
       } else if (h.startsWith("#report/")) {
         await openReader("report", h.slice(8));

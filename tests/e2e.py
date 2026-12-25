@@ -303,10 +303,12 @@ def run_tests() -> None:
             page.click("#btn-theme")  # light -> dark
             assert page.get_attribute("html", "data-theme") == "dark"
 
-            # Test Quiz tab + Day 4/5 + report + rotquant filters + mastery persistence
+            # Test Quiz tab + UniLog + Day 4/5 + report + rotquant filters + mastery persistence
             page.click('.tab-btn[data-tab="quiz"]')
             page.wait_for_selector("#quiz-card")
-            assert "1 / 39" in page.inner_text("#view-quiz")
+            assert "1 / 51" in page.inner_text("#view-quiz")
+            page.click('button[data-qf="unilog"]')
+            assert "1 / 12" in page.inner_text("#view-quiz")
             page.click('button[data-qf="d4"]')
             assert "1 / 5" in page.inner_text("#view-quiz")
             page.click('button[data-qf="d5"]')
@@ -319,14 +321,22 @@ def run_tests() -> None:
             page.click("#quiz-card")
             page.wait_for_selector(".quiz-answer")
             page.click('.rate-btn[data-rate="done"]')
-            assert "已掌握 1 / 39" in page.inner_text("#view-quiz")
+            assert "已掌握 1 / 51" in page.inner_text("#view-quiz")
             page.reload(wait_until="networkidle")
             page.click('.tab-btn[data-tab="quiz"]')
             page.wait_for_selector("#quiz-card")
-            assert "已掌握 1 / 39" in page.inner_text("#view-quiz"), "Quiz mastery did not persist"
-            print("[e2e] PASS quiz (39 items, Day 4/5 & report & RotationQuant filters) + persistence")
+            assert "已掌握 1 / 51" in page.inner_text("#view-quiz"), "Quiz mastery did not persist"
+            print("[e2e] PASS quiz (51 items, UniLog & Day 4/5 & report & RotationQuant filters) + persistence")
 
-            # Test Cross-project Global Search -> RotationQuant + Report + Study + RTL deep link
+            # Test Cross-project Global Search -> UniLog + RotationQuant + Report + Study + RTL deep link
+            page.click('.tab-btn[data-tab="search"]')
+            page.fill("#global-search", "MXFP4")
+            assert "UniLog-BF16" in page.inner_text("#search-results")
+            page.locator('#search-results a[data-book="unilog"]').first.click()
+            page.wait_for_selector("#ul-ch0")
+            assert_no_overflow(page, "phone-unilog")
+            ul_svgs = page.locator("#view-reader .svg-figure svg").count()
+            assert ul_svgs == 6, f"Expected 6 UniLog SVGs, got {ul_svgs}"
             page.click('.tab-btn[data-tab="search"]')
             page.fill("#global-search", "Skid Buffer")
             assert "RotationQuant" in page.inner_text("#search-results")
@@ -404,6 +414,9 @@ def run_tests() -> None:
             ctx.set_offline(True)
             page.goto(base + "/", wait_until="domcontentloaded")
             page.wait_for_selector(".hero-card")
+            page.click("#open-unilog-doc")
+            page.wait_for_selector("#ul-ch8")
+            page.click("#btn-back-home")
             page.click("#open-rotquant-doc")
             page.wait_for_selector("#rq-ch7")
             page.click("#btn-back-home")
